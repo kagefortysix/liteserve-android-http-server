@@ -1,5 +1,6 @@
 package com.liteserve.http.model
 
+import com.liteserve.http.AppMetadata
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -107,7 +108,7 @@ data class ServerConfig(
     val corsAllowHeaders: String = "Content-Type, Authorization, Range",
     val customHeaders: Map<String, String> = emptyMap(),
     val customMimeTypes: Map<String, String> = emptyMap(),
-    val serverHeaderValue: String = "LiteServe/1.2.0",
+    val serverHeaderValue: String = AppMetadata.DEFAULT_SERVER_HEADER,
 
     // Minimalist Browser UI
     val browserTitle: String = "LiteServe",

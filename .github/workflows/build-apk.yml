@@ -36,10 +36,25 @@ jobs:
         id: ver
         run: |
           VERSION=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts | head -n 1)
-          TAG="v${VERSION:-1.1.0}"
-          echo "version=${VERSION:-1.1.0}" >> "$GITHUB_OUTPUT"
+          TAG="v${VERSION:-1.2.1}"
+          echo "version=${VERSION:-1.2.1}" >> "$GITHUB_OUTPUT"
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
           echo "Detected version: ${TAG}"
+
+      - name: Decode permanent release keystore
+        id: keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            KS_FILE="${RUNNER_TEMP}/liteserve-release.jks"
+            printf '%s' "$KEYSTORE_B64" | base64 --decode > "$KS_FILE"
+            echo "path=${KS_FILE}" >> "$GITHUB_OUTPUT"
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "No release keystore secret available; falling back to debug signing."
+          fi
 
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
@@ -48,9 +63,14 @@ jobs:
         run: ./gradlew :app:testDebugUnitTest --stacktrace
 
       - name: Build Debug & Release APK
+        env:
+          RELEASE_KEYSTORE_PATH: ${{ steps.keystore.outputs.path }}
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: ./gradlew :app:assembleDebug :app:assembleRelease --stacktrace
 
-      - name: Prepare versioned APK files
+      - name: Prepare & verify versioned APK files
         run: |
           TAG="${{ steps.ver.outputs.tag }}"
           mkdir -p dist
@@ -59,6 +79,12 @@ jobs:
           cp "$DEBUG_APK" "dist/LiteServe-${TAG}-debug.apk"
           cp "$RELEASE_APK" "dist/LiteServe-${TAG}-release.apk"
           ls -lh dist/
+          APKSIGNER="${ANDROID_HOME:-/usr/local/lib/android/sdk}/build-tools/35.0.0/apksigner"
+          CERT_INFO=$("$APKSIGNER" verify --print-certs "dist/LiteServe-${TAG}-release.apk")
+          echo "$CERT_INFO"
+          if [ "${{ steps.keystore.outputs.configured }}" = "true" ]; then
+            echo "$CERT_INFO" | grep -q "CN=LiteServe" || { echo "ERROR: Release APK was not signed with permanent LiteServe keystore!"; exit 1; }
+          fi
 
       - name: Upload Debug APK Artifact
         uses: actions/upload-artifact@v4
@@ -86,22 +112,25 @@ jobs:
             echo "Android HTTP Server featuring comprehensive in-app settings and a clean, minimalist browser UI."
             echo ""
             echo "### What's New"
-            echo "- **About & Developer section in Settings:** Shows app version/build, developer profile (\`kagefortysix\`), GitHub repository link, and one-tap **Check for Updates** across all 9 supported languages."
-            echo "- **Minimalist Browser Footer Attribution:** Adds subtle \`by kagefortysix\` credit to the toggleable web footer."
-            echo "- **Versioned APK Filenames:** Automatic \`LiteServe-${TAG}-release.apk\` and \`LiteServe-${TAG}-debug.apk\` naming."
+            echo "- **Persistent Release Signing Key:** Release APKs are now consistently signed with a permanent release keystore stored securely in GitHub Actions Secrets. All future updates from \`v1.2.1\` onward can be installed directly in-place without uninstalling or losing your saved settings."
+            echo "- **Automatic Server Header Version:** Default \`Server\` header now syncs automatically with the app version."
+            echo ""
+            echo "> **Upgrade Note:** If you are upgrading from \`v1.2.0\` or earlier (which used ephemeral CI debug keys), please uninstall the previous version **one last time** before installing \`${TAG}\`. Starting with \`v1.2.1\`, future upgrades will install cleanly over existing installations."
             echo ""
             echo "### Downloads"
-            echo "- \`LiteServe-${TAG}-release.apk\` — Recommended installable APK"
+            echo "- \`LiteServe-${TAG}-release.apk\` — Recommended permanently-signed release APK"
             echo "- \`LiteServe-${TAG}-debug.apk\` — Debug build"
           } > release-notes.md
 
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release edit "$TAG" --title "LiteServe $TAG" --notes-file release-notes.md
-            gh release delete-asset "$TAG" "LiteServe-release.apk" -y >/dev/null 2>&1 || true
-            gh release delete-asset "$TAG" "LiteServe-debug.apk" -y >/dev/null 2>&1 || true
             gh release upload "$TAG" "$RELEASE_FILE" "$DEBUG_FILE" --clobber
           else
             gh release create "$TAG" "$RELEASE_FILE" "$DEBUG_FILE" \
               --title "LiteServe $TAG" \
               --notes-file release-notes.md
           fi
+
+      - name: Clean up temporary keystore
+        if: always()
+        run: rm -f "${RUNNER_TEMP}/liteserve-release.jks"
