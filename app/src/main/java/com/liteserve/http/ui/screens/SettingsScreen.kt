@@ -116,7 +116,8 @@ fun SettingsScreen(
     onRequestAllFilesAccess: () -> Unit,
     onExportJson: () -> String,
     onImportJson: (String) -> Result<ServerConfig>,
-    onResetConfig: () -> Unit
+    onResetConfig: () -> Unit,
+    onCheckForUpdates: () -> Unit
 ) {
     val context = LocalContext.current
     val s = LocalStrings.current
@@ -692,7 +693,14 @@ fun SettingsScreen(
                 ClickableSettingRow(
                     title = s.aboutCheckUpdates,
                     value = s.aboutCheckUpdatesSub,
-                    onClick = { openExternalUrl(context, AppMetadata.RELEASES_URL, s.noBrowserFound) }
+                    onClick = onCheckForUpdates
+                )
+                SettingDivider()
+                SwitchSettingRow(
+                    title = s.aboutAutoUpdate,
+                    subtitle = s.aboutAutoUpdateSub,
+                    checked = config.autoCheckUpdates,
+                    onCheckedChange = { v -> onUpdateConfig(false) { it.copy(autoCheckUpdates = v) } }
                 )
             }
         }

@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -70,6 +71,7 @@ import com.liteserve.http.ui.components.QrCodeDialog
 import com.liteserve.http.util.FormatUtils
 import com.liteserve.http.util.NetworkUtils
 import com.liteserve.http.util.QrCodeUtils
+import com.liteserve.http.util.UpdateInfo
 import kotlinx.coroutines.delay
 
 @Composable
@@ -77,6 +79,8 @@ fun DashboardScreen(
     config: ServerConfig,
     stats: ServerStats,
     rootLabel: String,
+    availableUpdate: UpdateInfo? = null,
+    onOpenUpdate: () -> Unit = {},
     onStartServer: () -> Unit,
     onStopServer: () -> Unit,
     onRestartServer: () -> Unit,
@@ -108,6 +112,51 @@ fun DashboardScreen(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        // 0. Optional Subtle In-App Update Available Banner
+        if (availableUpdate != null) {
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            Icons.Default.SystemUpdate,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(22.dp)
+                        )
+                        Spacer(Modifier.width(10.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "${s.updateBannerTitle} (${availableUpdate.tagName})",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer
+                            )
+                            Text(
+                                text = availableUpdate.assetName,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        Button(onClick = onOpenUpdate, shape = RoundedCornerShape(10.dp)) {
+                            Text(s.updateBannerAction)
+                        }
+                    }
+                }
+            }
+        }
+
         // 1. Server Status & Control Hero Card
         item {
             Card(

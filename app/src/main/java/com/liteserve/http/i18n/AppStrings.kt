@@ -313,8 +313,27 @@ class AppStrings {
     var aboutDeveloper: String = "Developer"
     var aboutSourceCode: String = "GitHub Repository"
     var aboutCheckUpdates: String = "Check for Updates"
-    var aboutCheckUpdatesSub: String = "Open latest GitHub Releases page"
+    var aboutCheckUpdatesSub: String = "Check and download updates directly inside the app"
+    var aboutAutoUpdate: String = "Auto-Check for Updates"
+    var aboutAutoUpdateSub: String = "Silently check GitHub Releases when opening the app"
     var webFooterBy: String = "by"
+
+    // In-App Updater
+    var updateChecking: String = "Checking for updates..."
+    var updateAvailableTitle: String = "Update Available"
+    var updateUpToDateTitle: String = "You're Up to Date"
+    var updateUpToDateBody: String = "You are already running the latest version."
+    var updateDownloadInstall: String = "Download & Install"
+    var updateDownloading: String = "Downloading update..."
+    var updateReadyTitle: String = "Ready to Install"
+    var updateReadyBody: String = "Download complete. Tap Install Now to update in-place without losing your settings."
+    var updateInstallNow: String = "Install Now"
+    var updatePermNeeded: String = "Please allow 'Install unknown apps' for LiteServe, then tap Install Now."
+    var updateLater: String = "Later"
+    var updateRetry: String = "Retry"
+    var updateFailedTitle: String = "Update Failed"
+    var updateBannerTitle: String = "Update available"
+    var updateBannerAction: String = "Update"
 }
 
 internal fun appStrings(block: AppStrings.() -> Unit): AppStrings = AppStrings().apply(block)

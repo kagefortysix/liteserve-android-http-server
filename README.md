@@ -39,11 +39,14 @@ Get the latest pre-built APK (`LiteServe-vX.Y.Z-release.apk` or `debug.apk`) fro
 - **Security & Access Control:** HTTP Basic Authentication (username, password, realm), IP filtering (Allow All / Whitelist / Blacklist with single IP, wildcard `192.168.1.*`, and CIDR `192.168.1.0/24` rules), and security headers (`X-Content-Type-Options`, `Referrer-Policy`).
 - **HTTP, Performance & Headers:** Automatic **GZIP** compression, **HTTP Range (`206 Partial Content`)** for media streaming and resumable downloads, **ETag (`304 Not Modified`)**, customizable `Cache-Control`, full **CORS** configuration, custom HTTP response headers, custom MIME type overrides, and configurable `Server` header.
 - **Browser Appearance:** Custom page title, theme (`Auto`, `Light`, `Dark`), default file sort order, search bar toggle, and footer toggle.
-- **Dashboard, QR, Logs & In-App File Manager:** Real-time traffic metrics (uptime, active connections, requests, bytes sent/received), scannable QR code, persistent foreground service with Stop action, live filterable HTTP access logs, built-in root file explorer with **multi-select & create ZIP archive**, and JSON configuration export/import.
+- **Dashboard, QR, Logs, In-App File Manager & Auto-Updater:** Real-time traffic metrics (uptime, active connections, requests, bytes sent/received), scannable QR code, persistent foreground service with Stop action, live filterable HTTP access logs, built-in root file explorer with **multi-select & create ZIP archive**, JSON configuration export/import, and a built-in **in-app updater** (check GitHub Releases, view release notes, download APK with live progress, and launch the Android installer directly without opening a browser).
 
 ---
 
 ## Changelog
+
+### v1.3.0
+- Added **in-app update checker & downloader**: check GitHub Releases directly from **Settings → About & Developer** (or silently on launch via the **Auto-Check for Updates** toggle), view release notes, download the permanently-signed release APK with a live progress bar, and trigger Android's native installer directly via `FileProvider` without leaving the app.
 
 ### v1.2.1
 - Switched release builds to a **persistent signing key** (stored in GitHub Actions Secrets) so all future updates from `v1.2.1` onward can be installed directly in-place without uninstalling or losing saved settings. *(One-time reinstall required when upgrading from `<= v1.2.0`.)*

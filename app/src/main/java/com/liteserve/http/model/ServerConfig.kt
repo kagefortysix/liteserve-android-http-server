@@ -120,7 +120,8 @@ data class ServerConfig(
     // Logging & App
     val loggingEnabled: Boolean = true,
     val maxLogEntries: Int = 500,
-    val appLanguage: AppLanguage = AppLanguage.SYSTEM
+    val appLanguage: AppLanguage = AppLanguage.SYSTEM,
+    val autoCheckUpdates: Boolean = true
 ) {
     val effectiveAllowUpload: Boolean
         get() = !readOnlyMode && allowUpload

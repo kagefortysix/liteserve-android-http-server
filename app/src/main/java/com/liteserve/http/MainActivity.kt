@@ -29,9 +29,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -44,12 +46,24 @@ import com.liteserve.http.i18n.LocalStrings
 import com.liteserve.http.i18n.StringsRegistry
 import com.liteserve.http.model.StorageMode
 import com.liteserve.http.service.HttpServerService
+import com.liteserve.http.ui.components.InAppUpdateDialog
+import com.liteserve.http.ui.components.UpdateDialogState
 import com.liteserve.http.ui.screens.DashboardScreen
 import com.liteserve.http.ui.screens.FilesScreen
 import com.liteserve.http.ui.screens.LogsScreen
 import com.liteserve.http.ui.screens.SettingsScreen
 import com.liteserve.http.ui.theme.LiteServeTheme
+import com.liteserve.http.util.AppUpdater
+import com.liteserve.http.util.UpdateCheckResult
+import com.liteserve.http.util.UpdateInfo
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicBoolean
 
 private enum class MainTab(val icon: ImageVector) {
     DASHBOARD(Icons.Default.Dashboard),
@@ -160,6 +174,92 @@ class MainActivity : ComponentActivity() {
             repo.activeRootLabel(config, strings)
         }
 
+        // In-App Update state
+        val scope = rememberCoroutineScope()
+        var availableUpdate by remember { mutableStateOf<UpdateInfo?>(null) }
+        var updateDialogState by remember { mutableStateOf<UpdateDialogState>(UpdateDialogState.Hidden) }
+        var downloadJob by remember { mutableStateOf<Job?>(null) }
+        val cancelFlag = remember { AtomicBoolean(false) }
+
+        fun checkUpdatesManually() {
+            updateDialogState = UpdateDialogState.Checking
+            scope.launch {
+                val result = withContext(Dispatchers.IO) {
+                    AppUpdater.checkLatestRelease()
+                }
+                when (result) {
+                    is UpdateCheckResult.UpdateAvailable -> {
+                        availableUpdate = result.info
+                        updateDialogState = UpdateDialogState.Available(result.info)
+                    }
+                    is UpdateCheckResult.UpToDate -> {
+                        availableUpdate = null
+                        updateDialogState = UpdateDialogState.UpToDate(result.currentVersion)
+                    }
+                    is UpdateCheckResult.Error -> {
+                        updateDialogState = UpdateDialogState.Error(result.message)
+                    }
+                }
+            }
+        }
+
+        fun tryInstallApk(info: UpdateInfo, apkFile: File) {
+            val launched = runCatching {
+                AppUpdater.launchApkInstaller(this@MainActivity, apkFile)
+            }.getOrDefault(false)
+            if (launched) {
+                updateDialogState = UpdateDialogState.ReadyToInstall(info, apkFile, needsPermission = false)
+            } else {
+                updateDialogState = UpdateDialogState.ReadyToInstall(info, apkFile, needsPermission = true)
+                Toast.makeText(this@MainActivity, strings.updatePermNeeded, Toast.LENGTH_LONG).show()
+                runCatching { AppUpdater.openUnknownSourcesSettings(this@MainActivity) }
+            }
+        }
+
+        fun startDownloadUpdate(info: UpdateInfo) {
+            downloadJob?.cancel()
+            cancelFlag.set(false)
+            updateDialogState = UpdateDialogState.Downloading(info, 0L, info.sizeBytes)
+            downloadJob = scope.launch {
+                try {
+                    val updatesDir = File(cacheDir, "updates")
+                    val apkFile = withContext(Dispatchers.IO) {
+                        AppUpdater.downloadApk(
+                            info = info,
+                            updatesDir = updatesDir,
+                            isCancelled = { cancelFlag.get() },
+                            onProgress = { downloaded, total ->
+                                launch(Dispatchers.Main) {
+                                    if (!cancelFlag.get()) {
+                                        updateDialogState = UpdateDialogState.Downloading(info, downloaded, total)
+                                    }
+                                }
+                            }
+                        )
+                    }
+                    if (!cancelFlag.get()) {
+                        tryInstallApk(info, apkFile)
+                    }
+                } catch (_: CancellationException) {
+                    updateDialogState = UpdateDialogState.Hidden
+                } catch (e: Exception) {
+                    updateDialogState = UpdateDialogState.Error(e.message ?: "Download error")
+                }
+            }
+        }
+
+        // Silent background update check on launch (non-intrusive when offline)
+        LaunchedEffect(Unit) {
+            if (config.autoCheckUpdates) {
+                val res = withContext(Dispatchers.IO) {
+                    AppUpdater.checkLatestRelease()
+                }
+                if (res is UpdateCheckResult.UpdateAvailable) {
+                    availableUpdate = res.info
+                }
+            }
+        }
+
         CompositionLocalProvider(LocalStrings provides strings) {
             Scaffold(
                 topBar = {
@@ -206,6 +306,12 @@ class MainActivity : ComponentActivity() {
                             config = config,
                             stats = stats,
                             rootLabel = rootLabel,
+                            availableUpdate = availableUpdate,
+                            onOpenUpdate = {
+                                availableUpdate?.let { info ->
+                                    updateDialogState = UpdateDialogState.Available(info)
+                                }
+                            },
                             onStartServer = {
                                 onMarkNeedsRestart(false)
                                 HttpServerService.start(this@MainActivity)
@@ -252,7 +358,8 @@ class MainActivity : ComponentActivity() {
                                 if (stats.isRunning) {
                                     onMarkNeedsRestart(true)
                                 }
-                            }
+                            },
+                            onCheckForUpdates = { checkUpdatesManually() }
                         )
 
                         MainTab.LOGS -> LogsScreen(
@@ -272,6 +379,22 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
+
+            InAppUpdateDialog(
+                state = updateDialogState,
+                onDismiss = { updateDialogState = UpdateDialogState.Hidden },
+                onStartDownload = { info -> startDownloadUpdate(info) },
+                onCancelDownload = {
+                    cancelFlag.set(true)
+                    downloadJob?.cancel()
+                    updateDialogState = UpdateDialogState.Hidden
+                },
+                onInstallNow = { info, file -> tryInstallApk(info, file) },
+                onOpenPermissionSettings = {
+                    runCatching { AppUpdater.openUnknownSourcesSettings(this@MainActivity) }
+                },
+                onRetryCheck = { checkUpdatesManually() }
+            )
         }
     }
 }
