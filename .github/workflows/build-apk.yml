@@ -24,7 +24,7 @@ permissions:
 
 jobs:
   build:
-    name: Test & Build APK
+    name: Test & Build APK (GitHub + F-Droid Flavors)
     runs-on: ubuntu-latest
 
     steps:
@@ -65,36 +65,41 @@ jobs:
             echo "configured=true" >> "$GITHUB_OUTPUT"
           else
             echo "configured=false" >> "$GITHUB_OUTPUT"
-            echo "No release keystore secret available; falling back to debug signing."
+            echo "No release keystore secret available; release APKs will remain unsigned."
           fi
 
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      - name: Run Unit Tests
-        run: ./gradlew :app:testDebugUnitTest --stacktrace
+      - name: Run Unit Tests (GitHub & F-Droid Flavors)
+        run: ./gradlew :app:testGithubDebugUnitTest :app:testFdroidDebugUnitTest --stacktrace
 
-      - name: Build Debug & Release APK
+      - name: Build GitHub Release & Debug APKs
         env:
           RELEASE_KEYSTORE_PATH: ${{ steps.keystore.outputs.path }}
           RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
-        run: ./gradlew :app:assembleDebug :app:assembleRelease --stacktrace
+        run: ./gradlew :app:assembleGithubDebug :app:assembleGithubRelease --stacktrace
+
+      - name: Build Unsigned F-Droid Release APK
+        run: ./gradlew :app:assembleFdroidRelease --stacktrace
 
       - name: Prepare & verify versioned APK files
         run: |
           TAG="${{ steps.ver.outputs.tag }}"
           mkdir -p dist
-          DEBUG_APK=$(find app/build/outputs/apk/debug -maxdepth 1 -name "*.apk" | head -n 1)
-          RELEASE_APK=$(find app/build/outputs/apk/release -maxdepth 1 -name "*.apk" | head -n 1)
+          DEBUG_APK=$(find app/build/outputs/apk/github/debug -maxdepth 1 -name "*.apk" | head -n 1)
+          RELEASE_APK=$(find app/build/outputs/apk/github/release -maxdepth 1 -name "*.apk" | head -n 1)
+          FDROID_APK=$(find app/build/outputs/apk/fdroid/release -maxdepth 1 -name "*.apk" | head -n 1)
           cp "$DEBUG_APK" "dist/LiteServe-${TAG}-debug.apk"
           cp "$RELEASE_APK" "dist/LiteServe-${TAG}-release.apk"
+          cp "$FDROID_APK" "dist/LiteServe-${TAG}-fdroid-unsigned.apk"
           ls -lh dist/
-          APKSIGNER="${ANDROID_HOME:-/usr/local/lib/android/sdk}/build-tools/35.0.0/apksigner"
-          CERT_INFO=$("$APKSIGNER" verify --print-certs "dist/LiteServe-${TAG}-release.apk")
-          echo "$CERT_INFO"
           if [ "${{ steps.keystore.outputs.configured }}" = "true" ]; then
+            APKSIGNER="${ANDROID_HOME:-/usr/local/lib/android/sdk}/build-tools/35.0.0/apksigner"
+            CERT_INFO=$("$APKSIGNER" verify --print-certs "dist/LiteServe-${TAG}-release.apk")
+            echo "$CERT_INFO"
             echo "$CERT_INFO" | grep -q "CN=LiteServe" || { echo "ERROR: Release APK was not signed with permanent LiteServe keystore!"; exit 1; }
           fi
 
@@ -109,6 +114,12 @@ jobs:
         with:
           name: LiteServe-${{ steps.ver.outputs.tag }}-release-apk
           path: dist/LiteServe-${{ steps.ver.outputs.tag }}-release.apk
+
+      - name: Upload F-Droid Unsigned APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: LiteServe-${{ steps.ver.outputs.tag }}-fdroid-unsigned-apk
+          path: dist/LiteServe-${{ steps.ver.outputs.tag }}-fdroid-unsigned.apk
 
       - name: Publish APK to GitHub Release
         if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.publish_release == true)

@@ -2,9 +2,10 @@
 
 [![Build Android APK](https://github.com/kagefortysix/liteserve-android-http-server/actions/workflows/build-apk.yml/badge.svg)](https://github.com/kagefortysix/liteserve-android-http-server/actions/workflows/build-apk.yml)
 [![Latest Release](https://img.shields.io/github/v/release/kagefortysix/liteserve-android-http-server)](https://github.com/kagefortysix/liteserve-android-http-server/releases/latest)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Android](https://img.shields.io/badge/Android-8.0%2B%20(API%2026%2B)-3DDC84?logo=android&logoColor=white)](https://github.com/kagefortysix/liteserve-android-http-server/releases/latest)
 
-**LiteServe** is an Android HTTP server app built with Kotlin and Jetpack Compose (Material 3) that combines **comprehensive server configuration inside the app** with a **clean, minimalist, fast browser interface** when opened from any device.
+**LiteServe** is an open-source Android HTTP server app built with Kotlin and Jetpack Compose (Material 3) that combines **comprehensive server configuration inside the app** with a **clean, minimalist, fast browser interface** when opened from any device.
 
 ---
 
@@ -39,7 +40,7 @@ Get the latest pre-built APK (`LiteServe-vX.Y.Z-release.apk` or `debug.apk`) fro
 - **Security & Access Control:** HTTP Basic Authentication (username, password, realm), IP filtering (Allow All / Whitelist / Blacklist with single IP, wildcard `192.168.1.*`, and CIDR `192.168.1.0/24` rules), and security headers (`X-Content-Type-Options`, `Referrer-Policy`).
 - **HTTP, Performance & Headers:** Automatic **GZIP** compression, **HTTP Range (`206 Partial Content`)** for media streaming and resumable downloads, **ETag (`304 Not Modified`)**, customizable `Cache-Control`, full **CORS** configuration, custom HTTP response headers, custom MIME type overrides, and configurable `Server` header.
 - **Browser Appearance:** Custom page title, theme (`Auto`, `Light`, `Dark`), default file sort order, search bar toggle, and footer toggle.
-- **Dashboard, QR, Logs, In-App File Manager & Auto-Updater:** Real-time traffic metrics (uptime, active connections, requests, bytes sent/received), scannable QR code, persistent foreground service with Stop action, live filterable HTTP access logs, built-in root file explorer with **multi-select & create ZIP archive**, JSON configuration export/import, and a built-in **in-app updater** (check GitHub Releases, view release notes, download APK with live progress, and launch the Android installer directly without opening a browser).
+- **Dashboard, QR, Logs, In-App File Manager & Updater:** Real-time traffic metrics (uptime, active connections, requests, bytes sent/received), scannable QR code, persistent foreground service with Stop action, live filterable HTTP access logs, built-in root file explorer with **multi-select & create ZIP archive**, JSON configuration export/import, and an in-app GitHub Releases updater (included in the `github` flavor; stripped in the `fdroid` flavor).
 
 ---
 
@@ -49,20 +50,26 @@ Get the latest pre-built APK (`LiteServe-vX.Y.Z-release.apk` or `debug.apk`) fro
 - JDK 17+
 - Android SDK (API 36)
 
+### Product Flavors
+- **`github`** — Includes the in-app GitHub Releases updater (`REQUEST_INSTALL_PACKAGES` + `FileProvider`).
+- **`fdroid`** — 100% FOSS F-Droid build with the self-updater and `REQUEST_INSTALL_PACKAGES` permission removed, Google `DependencyInfoBlock` disabled, and unsigned release output.
+
 ### Commands
 ```bash
-# Run HTTP server unit tests
-./gradlew :app:testDebugUnitTest
+# Run unit tests for both flavors
+./gradlew :app:testGithubDebugUnitTest :app:testFdroidDebugUnitTest
 
-# Build Debug & Release APKs
-./gradlew :app:assembleDebug :app:assembleRelease
+# Build GitHub APKs
+./gradlew :app:assembleGithubDebug :app:assembleGithubRelease
+
+# Build F-Droid unsigned release APK
+./gradlew :app:assembleFdroidRelease
 ```
 
 Tests and APK artifacts are built via [GitHub Actions](https://github.com/kagefortysix/liteserve-android-http-server/actions/workflows/build-apk.yml). GitHub Releases are published only when explicitly triggered (via version tags or manual workflow dispatch).
 
 ---
 
-## Developer
+## License & Developer
 
-Developed by **[kagefortysix](https://github.com/kagefortysix)**.
-
+Licensed under the [MIT License](LICENSE). Developed by **[kagefortysix](https://github.com/kagefortysix)**.

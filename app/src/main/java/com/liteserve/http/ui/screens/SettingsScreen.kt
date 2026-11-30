@@ -51,6 +51,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.liteserve.http.AppMetadata
+import com.liteserve.http.BuildConfig
 import com.liteserve.http.i18n.LocalStrings
 import com.liteserve.http.i18n.StringsRegistry
 import com.liteserve.http.model.AppLanguage
@@ -689,19 +690,21 @@ fun SettingsScreen(
                     subtitle = AppMetadata.REPO_URL,
                     onClick = { openExternalUrl(context, AppMetadata.REPO_URL, s.noBrowserFound) }
                 )
-                SettingDivider()
-                ClickableSettingRow(
-                    title = s.aboutCheckUpdates,
-                    value = s.aboutCheckUpdatesSub,
-                    onClick = onCheckForUpdates
-                )
-                SettingDivider()
-                SwitchSettingRow(
-                    title = s.aboutAutoUpdate,
-                    subtitle = s.aboutAutoUpdateSub,
-                    checked = config.autoCheckUpdates,
-                    onCheckedChange = { v -> onUpdateConfig(false) { it.copy(autoCheckUpdates = v) } }
-                )
+                if (BuildConfig.ENABLE_IN_APP_UPDATER) {
+                    SettingDivider()
+                    ClickableSettingRow(
+                        title = s.aboutCheckUpdates,
+                        value = s.aboutCheckUpdatesSub,
+                        onClick = onCheckForUpdates
+                    )
+                    SettingDivider()
+                    SwitchSettingRow(
+                        title = s.aboutAutoUpdate,
+                        subtitle = s.aboutAutoUpdateSub,
+                        checked = config.autoCheckUpdates,
+                        onCheckedChange = { v -> onUpdateConfig(false) { it.copy(autoCheckUpdates = v) } }
+                    )
+                }
             }
         }
 

@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -5,21 +7,48 @@ plugins {
     id("org.jetbrains.kotlin.plugin.serialization")
 }
 
+val localProps = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) {
+        file.inputStream().use { load(it) }
+    }
+}
+
 android {
     namespace = "com.liteserve.http"
     compileSdk = 36
-    if (System.getenv("CI").isNullOrBlank()) {
-        buildToolsVersion = "37.0.0"
+
+    // Optional local-only override (never set on F-Droid buildserver or CI)
+    localProps.getProperty("local.buildToolsVersion")?.takeIf { it.isNotBlank() }?.let {
+        buildToolsVersion = it
     }
 
     defaultConfig {
-        applicationId = "com.liteserve.http"
+        applicationId = "io.github.kagefortysix.liteserve"
         minSdk = 26
         targetSdk = 36
         versionCode = 5
         versionName = "1.3.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    // Required by F-Droid scanner: exclude Google's encrypted DependencyInfoBlock
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
+
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("github") {
+            dimension = "distribution"
+            buildConfigField("boolean", "ENABLE_IN_APP_UPDATER", "true")
+        }
+        create("fdroid") {
+            dimension = "distribution"
+            buildConfigField("boolean", "ENABLE_IN_APP_UPDATER", "false")
+        }
     }
 
     val releaseKeystorePath = System.getenv("RELEASE_KEYSTORE_PATH")
@@ -45,10 +74,11 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            // Keep unsigned when no keystore is supplied (required for F-Droid builds)
             signingConfig = if (hasReleaseSigning) {
                 signingConfigs.getByName("release")
             } else {
-                signingConfigs.getByName("debug")
+                null
             }
         }
     }

@@ -1,0 +1,17 @@
+LiteServe is a lightweight, open-source Android HTTP server that gives you comprehensive server controls inside the app while keeping the web interface clean, fast, and minimalist when opened in any browser.
+
+Minimalist Browser Interface:
+• Clean single-column file browser with zero external CDN dependencies (100% offline/LAN-ready).
+• Automatic Light and Dark theme support (or configurable manually).
+• Breadcrumbs, one-click column sorting (Name, Size, Modified), and instant search filter.
+• Multi-select files and folders to download them together as a streamed ZIP archive.
+• Read-only by default — Upload (with drag-and-drop and progress bar), Create Folder, and Delete only appear when enabled in Settings.
+
+Comprehensive In-App Settings:
+• Network & Server: Custom port (1024–65535), bind interface (0.0.0.0, Wi-Fi only, localhost, custom IP), max connections, socket timeout, HTTP/1.1 Keep-Alive, WakeLock & Wi-Fi Lock, auto-start on boot or app launch.
+• Storage & Routing: Built-in default folder, Android SAF folder picker, direct filesystem path mode, configurable index files, directory listing toggle, dotfiles toggle, and SPA fallback mode.
+• File Operations & ZIP: Toggle multi-select ZIP download and max ZIP size, master read-only lock, browser upload, folder creation, deletion, max upload size, and duplicate auto-renaming.
+• Security: HTTP Basic Authentication, IP Whitelist/Blacklist (single IP, wildcard, and CIDR rules), and security headers.
+• HTTP & Performance: GZIP compression, HTTP Range (206 Partial Content) for media streaming and resumable downloads, ETag (304), Cache-Control, CORS, custom HTTP response headers, and custom MIME types.
+• Multi-Language: Automatically follows your device language (English, Bahasa Indonesia, Español, Português, Deutsch, Français, 中文, 日本語, 한국어).
+• Monitoring & Tools: Live traffic stats, scannable QR code, persistent foreground service, filterable live access logs, built-in file manager with in-app ZIP creation, and JSON config export/import.
