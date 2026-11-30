@@ -45,6 +45,10 @@ Get the latest pre-built APK (`LiteServe-vX.Y.Z-release.apk` or `debug.apk`) fro
 
 ## Changelog
 
+### v1.2.0
+- Added **About & Developer** section in Settings (localized in all 9 languages) with dynamic app version, developer link, GitHub repository link, and one-tap **Check for Updates**.
+- Added subtle developer attribution (`by kagefortysix`) to the toggleable minimalist browser footer.
+
 ### v1.1.0
 - Added **multi-language support** for 9 major languages (English, Indonesian, Spanish, Portuguese, German, French, Simplified Chinese, Japanese, Korean) with **System Default** auto-detection and live language switching for both the app and browser UI.
 - Added **multi-select & streaming ZIP download** in the minimalist browser UI (with configurable toggle and max ZIP size limit in Settings).
@@ -71,3 +75,10 @@ Get the latest pre-built APK (`LiteServe-vX.Y.Z-release.apk` or `debug.apk`) fro
 ```
 
 APKs are automatically tested, built, and published to GitHub Releases via [GitHub Actions](https://github.com/kagefortysix/liteserve-android-http-server/actions/workflows/build-apk.yml) on every push to `main`.
+
+---
+
+## Developer
+
+Developed by **[kagefortysix](https://github.com/kagefortysix)**.
+

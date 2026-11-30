@@ -275,6 +275,13 @@ internal val chineseStrings = appStrings {
     errZipDisabled = "服务器设置中已禁用 ZIP 下载。"
     errZipNoSelection = "未选择有效的文件或文件夹。"
     errZipTooLarge = "所选文件超过 ZIP 最大体积限制。"
+    secAbout = "关于与开发者"
+    aboutVersion = "应用版本"
+    aboutDeveloper = "开发者"
+    aboutSourceCode = "GitHub 仓库"
+    aboutCheckUpdates = "检查更新"
+    aboutCheckUpdatesSub = "打开 GitHub 最新发布页"
+    webFooterBy = "作者"
 }
 
 internal val japaneseStrings = appStrings {
@@ -552,6 +559,13 @@ internal val japaneseStrings = appStrings {
     errZipDisabled = "ZIPダウンロードは設定で無効になっています。"
     errZipNoSelection = "有効なファイルまたはフォルダが選択されていません。"
     errZipTooLarge = "選択合計がZIP最大サイズを超えています。"
+    secAbout = "アプリ情報・開発者"
+    aboutVersion = "アプリバージョン"
+    aboutDeveloper = "開発者"
+    aboutSourceCode = "GitHub リポジトリ"
+    aboutCheckUpdates = "アップデートを確認"
+    aboutCheckUpdatesSub = "最新の GitHub Releases ページを開く"
+    webFooterBy = "開発"
 }
 
 internal val koreanStrings = appStrings {
@@ -829,4 +843,11 @@ internal val koreanStrings = appStrings {
     errZipDisabled = "설정에서 ZIP 다운로드가 비활성화되었습니다."
     errZipNoSelection = "유효한 파일이나 폴더가 선택되지 않았습니다."
     errZipTooLarge = "선택한 파일이 최대 ZIP 크기를 초과합니다."
+    secAbout = "정보 및 개발자"
+    aboutVersion = "앱 버전"
+    aboutDeveloper = "개발자"
+    aboutSourceCode = "GitHub 저장소"
+    aboutCheckUpdates = "업데이트 확인"
+    aboutCheckUpdatesSub = "최신 GitHub Releases 페이지 열기"
+    webFooterBy = "개발"
 }

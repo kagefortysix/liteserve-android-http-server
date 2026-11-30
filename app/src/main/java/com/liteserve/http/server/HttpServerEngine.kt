@@ -168,9 +168,7 @@ class HttpServerEngine(
 
         var requestsOnSocket = 0
         while (running.get() && !socket.isClosed) {
-            val cfg = configProvider()
-            val strings = StringsRegistry.resolve(cfg.appLanguage)
-            socket.soTimeout = cfg.socketTimeoutSeconds.coerceIn(5, 300) * 1000
+            socket.soTimeout = configProvider().socketTimeoutSeconds.coerceIn(5, 300) * 1000
 
             val requestLine = try {
                 readAsciiLine(input)
@@ -181,6 +179,8 @@ class HttpServerEngine(
             } ?: break
 
             if (requestLine.isEmpty()) continue
+            val cfg = configProvider()
+            val strings = StringsRegistry.resolve(cfg.appLanguage)
             val startedAt = System.currentTimeMillis()
             requestsOnSocket++
 

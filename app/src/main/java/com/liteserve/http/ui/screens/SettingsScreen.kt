@@ -3,6 +3,8 @@ package com.liteserve.http.ui.screens
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.widget.Toast
@@ -22,6 +24,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Router
@@ -47,6 +50,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.liteserve.http.AppMetadata
 import com.liteserve.http.i18n.LocalStrings
 import com.liteserve.http.i18n.StringsRegistry
 import com.liteserve.http.model.AppLanguage
@@ -654,6 +658,45 @@ fun SettingsScreen(
             }
         }
 
+        // 8. About & Developer
+        item {
+            SettingsSectionCard(
+                title = s.secAbout,
+                icon = Icons.Default.Info,
+                initiallyExpanded = true
+            ) {
+                ClickableSettingRow(
+                    title = s.aboutVersion,
+                    value = "${AppMetadata.APP_NAME} v${AppMetadata.VERSION_NAME} (build ${AppMetadata.VERSION_CODE})",
+                    onClick = {
+                        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                        cm.setPrimaryClip(ClipData.newPlainText("Version", "${AppMetadata.APP_NAME} v${AppMetadata.VERSION_NAME}"))
+                        Toast.makeText(context, "${AppMetadata.APP_NAME} v${AppMetadata.VERSION_NAME}", Toast.LENGTH_SHORT).show()
+                    }
+                )
+                SettingDivider()
+                ClickableSettingRow(
+                    title = s.aboutDeveloper,
+                    value = AppMetadata.DEVELOPER_NAME,
+                    subtitle = AppMetadata.DEVELOPER_URL,
+                    onClick = { openExternalUrl(context, AppMetadata.DEVELOPER_URL, s.noBrowserFound) }
+                )
+                SettingDivider()
+                ClickableSettingRow(
+                    title = s.aboutSourceCode,
+                    value = AppMetadata.REPO_SLUG,
+                    subtitle = AppMetadata.REPO_URL,
+                    onClick = { openExternalUrl(context, AppMetadata.REPO_URL, s.noBrowserFound) }
+                )
+                SettingDivider()
+                ClickableSettingRow(
+                    title = s.aboutCheckUpdates,
+                    value = s.aboutCheckUpdatesSub,
+                    onClick = { openExternalUrl(context, AppMetadata.RELEASES_URL, s.noBrowserFound) }
+                )
+            }
+        }
+
         item { Spacer(Modifier.height(16.dp)) }
     }
 
@@ -1054,5 +1097,13 @@ fun SettingsScreen(
         )
 
         ActiveDialog.NONE -> Unit
+    }
+}
+
+private fun openExternalUrl(context: Context, url: String, errMsg: String) {
+    runCatching {
+        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+    }.onFailure {
+        Toast.makeText(context, errMsg, Toast.LENGTH_SHORT).show()
     }
 }

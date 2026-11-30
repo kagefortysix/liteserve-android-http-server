@@ -306,6 +306,15 @@ class AppStrings {
     var errZipDisabled: String = "ZIP download is disabled in server settings."
     var errZipNoSelection: String = "No valid files or folders selected."
     var errZipTooLarge: String = "Selected files exceed the maximum ZIP size limit."
+
+    // About & Developer
+    var secAbout: String = "About & Developer"
+    var aboutVersion: String = "App Version"
+    var aboutDeveloper: String = "Developer"
+    var aboutSourceCode: String = "GitHub Repository"
+    var aboutCheckUpdates: String = "Check for Updates"
+    var aboutCheckUpdatesSub: String = "Open latest GitHub Releases page"
+    var webFooterBy: String = "by"
 }
 
 internal fun appStrings(block: AppStrings.() -> Unit): AppStrings = AppStrings().apply(block)

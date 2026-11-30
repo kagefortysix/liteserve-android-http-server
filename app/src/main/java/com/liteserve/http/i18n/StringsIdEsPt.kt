@@ -275,6 +275,13 @@ internal val indonesianStrings = appStrings {
     errZipDisabled = "Unduh ZIP dinonaktifkan di pengaturan server."
     errZipNoSelection = "Tidak ada berkas atau folder valid yang dipilih."
     errZipTooLarge = "Total ukuran berkas terpilih melebihi batas maksimal ZIP."
+    secAbout = "Tentang & Developer"
+    aboutVersion = "Versi Aplikasi"
+    aboutDeveloper = "Developer"
+    aboutSourceCode = "Repositori GitHub"
+    aboutCheckUpdates = "Periksa Pembaruan"
+    aboutCheckUpdatesSub = "Buka halaman rilis GitHub terbaru"
+    webFooterBy = "oleh"
 }
 
 internal val spanishStrings = appStrings {
@@ -552,6 +559,13 @@ internal val spanishStrings = appStrings {
     errZipDisabled = "La descarga ZIP está desactivada en los ajustes."
     errZipNoSelection = "No se seleccionaron archivos o carpetas válidos."
     errZipTooLarge = "La selección excede el límite máximo de ZIP."
+    secAbout = "Acerca de y Desarrollador"
+    aboutVersion = "Versión de la App"
+    aboutDeveloper = "Desarrollador"
+    aboutSourceCode = "Repositorio en GitHub"
+    aboutCheckUpdates = "Buscar Actualizaciones"
+    aboutCheckUpdatesSub = "Abrir la página de últimos lanzamientos en GitHub"
+    webFooterBy = "por"
 }
 
 internal val portugueseStrings = appStrings {
@@ -829,4 +843,11 @@ internal val portugueseStrings = appStrings {
     errZipDisabled = "Download ZIP está desativado nas configurações."
     errZipNoSelection = "Nenhum arquivo ou pasta válido selecionado."
     errZipTooLarge = "Os arquivos selecionados excedem o limite máximo de ZIP."
+    secAbout = "Sobre e Desenvolvedor"
+    aboutVersion = "Versão do App"
+    aboutDeveloper = "Desenvolvedor"
+    aboutSourceCode = "Repositório no GitHub"
+    aboutCheckUpdates = "Verificar Atualizações"
+    aboutCheckUpdatesSub = "Abrir página da versão mais recente no GitHub"
+    webFooterBy = "por"
 }

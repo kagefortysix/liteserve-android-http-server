@@ -275,6 +275,13 @@ internal val germanStrings = appStrings {
     errZipDisabled = "ZIP-Download ist in den Einstellungen deaktiviert."
     errZipNoSelection = "Keine gültigen Dateien oder Ordner ausgewählt."
     errZipTooLarge = "Auswahl überschreitet die maximale ZIP-Größe."
+    secAbout = "Über & Entwickler"
+    aboutVersion = "App-Version"
+    aboutDeveloper = "Entwickler"
+    aboutSourceCode = "GitHub-Repository"
+    aboutCheckUpdates = "Nach Updates suchen"
+    aboutCheckUpdatesSub = "Neueste GitHub-Releases-Seite öffnen"
+    webFooterBy = "von"
 }
 
 internal val frenchStrings = appStrings {
@@ -552,4 +559,11 @@ internal val frenchStrings = appStrings {
     errZipDisabled = "Le téléchargement ZIP est désactivé."
     errZipNoSelection = "Aucun fichier ou dossier valide sélectionné."
     errZipTooLarge = "La sélection dépasse la taille maximale ZIP."
+    secAbout = "À propos & Développeur"
+    aboutVersion = "Version de l'App"
+    aboutDeveloper = "Développeur"
+    aboutSourceCode = "Dépôt GitHub"
+    aboutCheckUpdates = "Vérifier les Mises à Jour"
+    aboutCheckUpdatesSub = "Ouvrir la dernière version sur GitHub"
+    webFooterBy = "par"
 }

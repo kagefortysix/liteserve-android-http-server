@@ -1,5 +1,6 @@
 package com.liteserve.http.server
 
+import com.liteserve.http.AppMetadata
 import com.liteserve.http.i18n.AppStrings
 import com.liteserve.http.i18n.StringsRegistry
 import com.liteserve.http.model.BrowserSortBy
@@ -177,8 +178,13 @@ object BrowserHtmlRenderer {
 
         if (config.browserShowFooter) {
             sb.append("<footer class=\"foot\">")
-                .append(escapeHtml(config.serverHeaderValue.ifBlank { "LiteServe" }))
-                .append("</footer>\n")
+                .append(escapeHtml(config.serverHeaderValue.ifBlank { AppMetadata.DEFAULT_SERVER_HEADER }))
+                .append(" &middot; ")
+                .append(escapeHtml(strings.webFooterBy))
+                .append(" <a href=\"").append(AppMetadata.REPO_URL)
+                .append("\" target=\"_blank\" rel=\"noopener noreferrer\">")
+                .append(escapeHtml(AppMetadata.DEVELOPER_NAME))
+                .append("</a></footer>\n")
         }
 
         sb.append("</main>\n")
@@ -535,6 +541,8 @@ h1{margin:0;font-size:18px;font-weight:600;letter-spacing:-0.01em}
 .del-btn:hover{color:var(--danger);background:var(--hover)}
 .empty-row td{text-align:center;color:var(--muted);padding:28px 8px}
 .foot{margin-top:20px;font-size:12px;color:var(--muted);text-align:center}
+.foot a{color:inherit;text-decoration:none}
+.foot a:hover{color:var(--fg);text-decoration:underline}
 @media(max-width:560px){
   .wrap{padding:16px 12px 28px}
   .col-date{display:none}

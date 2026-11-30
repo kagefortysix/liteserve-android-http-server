@@ -369,6 +369,13 @@ class HttpServerEngineTest {
         val html = openConn(port, "/").inputStream.bufferedReader().readText()
         assertTrue(html.contains("<html lang=\"ja\""))
         assertTrue(html.contains("ZIPダウンロード"))
+        assertTrue(html.contains("kagefortysix"))
+        assertTrue(html.contains("https://github.com/kagefortysix/liteserve-android-http-server"))
+
+        // Disabling footer hides developer info cleanly
+        config = config.copy(browserShowFooter = false)
+        val noFooterHtml = openConn(port, "/").inputStream.bufferedReader().readText()
+        assertFalse(noFooterHtml.contains("kagefortysix"))
     }
 
     private fun buildMultipartBody(boundary: String, filename: String, content: ByteArray): ByteArray {

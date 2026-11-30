@@ -107,7 +107,7 @@ data class ServerConfig(
     val corsAllowHeaders: String = "Content-Type, Authorization, Range",
     val customHeaders: Map<String, String> = emptyMap(),
     val customMimeTypes: Map<String, String> = emptyMap(),
-    val serverHeaderValue: String = "LiteServe/1.0",
+    val serverHeaderValue: String = "LiteServe/1.2.0",
 
     // Minimalist Browser UI
     val browserTitle: String = "LiteServe",
