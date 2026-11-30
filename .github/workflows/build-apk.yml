@@ -32,6 +32,15 @@ jobs:
           yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
           "$SDKMANAGER" "platforms;android-36" "build-tools;35.0.0"
 
+      - name: Read app version
+        id: ver
+        run: |
+          VERSION=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts | head -n 1)
+          TAG="v${VERSION:-1.1.0}"
+          echo "version=${VERSION:-1.1.0}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "Detected version: ${TAG}"
+
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
@@ -41,32 +50,36 @@ jobs:
       - name: Build Debug & Release APK
         run: ./gradlew :app:assembleDebug :app:assembleRelease --stacktrace
 
-      - name: Prepare named APK files
+      - name: Prepare versioned APK files
         run: |
+          TAG="${{ steps.ver.outputs.tag }}"
           mkdir -p dist
-          cp app/build/outputs/apk/debug/app-debug.apk dist/LiteServe-debug.apk
-          cp app/build/outputs/apk/release/app-release.apk dist/LiteServe-release.apk
+          DEBUG_APK=$(find app/build/outputs/apk/debug -maxdepth 1 -name "*.apk" | head -n 1)
+          RELEASE_APK=$(find app/build/outputs/apk/release -maxdepth 1 -name "*.apk" | head -n 1)
+          cp "$DEBUG_APK" "dist/LiteServe-${TAG}-debug.apk"
+          cp "$RELEASE_APK" "dist/LiteServe-${TAG}-release.apk"
           ls -lh dist/
 
       - name: Upload Debug APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: LiteServe-debug-apk
-          path: dist/LiteServe-debug.apk
+          name: LiteServe-${{ steps.ver.outputs.tag }}-debug-apk
+          path: dist/LiteServe-${{ steps.ver.outputs.tag }}-debug.apk
 
       - name: Upload Release APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: LiteServe-release-apk
-          path: dist/LiteServe-release.apk
+          name: LiteServe-${{ steps.ver.outputs.tag }}-release-apk
+          path: dist/LiteServe-${{ steps.ver.outputs.tag }}-release.apk
 
       - name: Publish APK to GitHub Release
         if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          VERSION=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts | head -n 1)
-          TAG="v${VERSION:-1.1.0}"
+          TAG="${{ steps.ver.outputs.tag }}"
+          RELEASE_FILE="dist/LiteServe-${TAG}-release.apk"
+          DEBUG_FILE="dist/LiteServe-${TAG}-debug.apk"
           {
             echo "## LiteServe ${TAG}"
             echo ""
@@ -78,15 +91,17 @@ jobs:
             echo "- **In-App Select & Zip:** Multi-select files and folders in the Files tab to create a ZIP archive right on the device."
             echo ""
             echo "### Downloads"
-            echo "- \`LiteServe-release.apk\` — Recommended installable APK"
-            echo "- \`LiteServe-debug.apk\` — Debug build"
+            echo "- \`LiteServe-${TAG}-release.apk\` — Recommended installable APK"
+            echo "- \`LiteServe-${TAG}-debug.apk\` — Debug build"
           } > release-notes.md
 
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release edit "$TAG" --title "LiteServe $TAG" --notes-file release-notes.md
-            gh release upload "$TAG" dist/LiteServe-release.apk dist/LiteServe-debug.apk --clobber
+            gh release delete-asset "$TAG" "LiteServe-release.apk" -y >/dev/null 2>&1 || true
+            gh release delete-asset "$TAG" "LiteServe-debug.apk" -y >/dev/null 2>&1 || true
+            gh release upload "$TAG" "$RELEASE_FILE" "$DEBUG_FILE" --clobber
           else
-            gh release create "$TAG" dist/LiteServe-release.apk dist/LiteServe-debug.apk \
+            gh release create "$TAG" "$RELEASE_FILE" "$DEBUG_FILE" \
               --title "LiteServe $TAG" \
               --notes-file release-notes.md
           fi

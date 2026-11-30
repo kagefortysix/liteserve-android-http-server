@@ -51,6 +51,10 @@ android {
     }
 }
 
+base {
+    archivesName.set("LiteServe-v${android.defaultConfig.versionName}")
+}
+
 kotlin {
     compilerOptions {
         jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)

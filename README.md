@@ -10,10 +10,10 @@
 
 ## Download APK
 
-Click a link below to download the latest pre-built APK directly:
+Click a link below to download the latest pre-built APK (`v1.1.0`) directly:
 
-- **[Download LiteServe-release.apk (Recommended)](https://github.com/kagefortysix/liteserve-android-http-server/releases/latest/download/LiteServe-release.apk)**
-- **[Download LiteServe-debug.apk](https://github.com/kagefortysix/liteserve-android-http-server/releases/latest/download/LiteServe-debug.apk)**
+- **[Download LiteServe-v1.1.0-release.apk (Recommended)](https://github.com/kagefortysix/liteserve-android-http-server/releases/download/v1.1.0/LiteServe-v1.1.0-release.apk)**
+- **[Download LiteServe-v1.1.0-debug.apk](https://github.com/kagefortysix/liteserve-android-http-server/releases/download/v1.1.0/LiteServe-v1.1.0-debug.apk)**
 - **[Browse All Releases](https://github.com/kagefortysix/liteserve-android-http-server/releases)**
 
 > **Note:** Allow *Install unknown apps* on your Android device if prompted during installation.
