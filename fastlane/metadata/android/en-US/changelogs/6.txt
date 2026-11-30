@@ -1,0 +1,3 @@
+• Added App Theme (Dark Mode) option in Settings (Auto / Light / Dark) with adaptive system bars and dark log badges.
+• Prepared F-Droid distribution flavor (io.github.kagefortysix.liteserve, MIT license, zero self-updater in F-Droid builds).
+• Fixed Settings collapsible sections state and polished Dashboard card borders & Refresh IP button.

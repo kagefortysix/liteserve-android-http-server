@@ -1,0 +1,3 @@
+• Menambahkan pengaturan Tema Aplikasi / Dark Mode di Settings (Otomatis / Terang / Gelap) dengan adaptasi status bar & badge log.
+• Persiapan distribusi F-Droid (io.github.kagefortysix.liteserve, lisensi MIT, flavor fdroid tanpa self-updater).
+• Perbaikan state panah buka/tutup Settings, border card Dashboard, dan tombol Refresh IP.
