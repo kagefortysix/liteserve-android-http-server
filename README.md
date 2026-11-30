@@ -1,31 +1,57 @@
 # LiteServe — Android HTTP Server
 
-Aplikasi Android HTTP Server (Kotlin + Jetpack Compose Material 3) yang memiliki **pengaturan lengkap di aplikasi**, namun menampilkan **antarmuka browser yang simpel, bersih, ringan, dan bebas bloat** saat dibuka.
+[![Build Android APK](https://github.com/kagefortysix/liteserve-android-http-server/actions/workflows/build-apk.yml/badge.svg)](https://github.com/kagefortysix/liteserve-android-http-server/actions/workflows/build-apk.yml)
+[![Latest Release](https://img.shields.io/github/v/release/kagefortysix/liteserve-android-http-server)](https://github.com/kagefortysix/liteserve-android-http-server/releases/latest)
+[![Android](https://img.shields.io/badge/Android-8.0%2B%20(API%2026%2B)-3DDC84?logo=android&logoColor=white)](https://github.com/kagefortysix/liteserve-android-http-server/releases/latest)
 
-## Fitur Utama
+**LiteServe** is an Android HTTP server app built with Kotlin and Jetpack Compose (Material 3) that combines **comprehensive server configuration inside the app** with a **clean, minimalist, fast browser interface** when opened from any device.
 
-### Tampilan Browser (Simpel & Cepat)
-- Desain minimalis satu kolom yang responsif di desktop maupun HP (tanpa dependensi CDN eksternal — 100% offline/LAN).
-- Otomatis mengikuti tema Terang/Gelap (atau dapat diatur manual).
-- Breadcrumb navigasi folder, penyortiran klik kolom (Nama, Ukuran, Diubah), dan filter pencarian cepat.
-- Kontrol tulis (`Upload` dengan drag-and-drop & progress bar, `+ Folder`, hapus) hanya muncul jika diaktifkan di pengaturan aplikasi.
+---
 
-### Pengaturan Lengkap di Aplikasi Android
-1. **Jaringan & Server**: Port (`1024–65535`), Bind Interface (`0.0.0.0`, Wi-Fi saja, Localhost, IP kustom), batas koneksi maksimal, socket timeout, HTTP Keep-Alive, WakeLock & Wi-Fi Lock, Auto-Start saat Boot / saat buka aplikasi.
-2. **Folder Root & Routing**: Mode Folder Bawaan (`www`), SAF Folder Picker (aman di semua versi Android), Direct Path, daftar file index (`index.html, index.htm`), toggle Directory Listing, toggle file tersembunyi (`.dotfiles`), dan mode SPA Fallback (React/Vue/Angular).
-3. **Akses Tulis & Upload**: Kunci Read-Only paksa, toggle Upload, Buat Folder, Hapus, batas ukuran maksimal upload (MB), dan opsi timpa file atau auto-rename `(1)`.
-4. **Keamanan & Kontrol Akses**: HTTP Basic Auth (Username, Password, Realm), Filter IP (Whitelist / Blacklist dengan dukungan IP tunggal, wildcard `192.168.1.*`, dan CIDR `192.168.1.0/24`), serta header keamanan (`X-Content-Type-Options`, `Referrer-Policy`).
-5. **HTTP, Performa & Header**: Kompresi GZIP, HTTP Range / `206 Partial Content` (streaming video/audio & resume download), `ETag` / `304 Not Modified`, `Cache-Control`, CORS lengkap, Custom HTTP Headers, Custom MIME Types, dan header `Server`.
-6. **Tampilan Browser**: Judul halaman, Tema (Auto/Light/Dark), Urutan default berkas, toggle kotak pencarian, dan toggle footer.
-7. **Monitoring & Utilitas**: Dashboard real-time (uptime, koneksi aktif, request, bandwidth), QR Code siap pindai, Log Akses HTTP live dengan filter & salin, penjelajah Berkas bawaan, serta Export/Import konfigurasi JSON.
+## Download APK
 
-## Unduh APK
+Click below to download the latest pre-built APK directly:
 
-APK hasil build otomatis tersedia di halaman **Releases** atau tab **Actions** pada repositori ini (`LiteServe-release.apk` / `LiteServe-debug.apk`).
+- **[Download LiteServe-release.apk (Recommended)](https://github.com/kagefortysix/liteserve-android-http-server/releases/latest/download/LiteServe-release.apk)**
+- **[Download LiteServe-debug.apk](https://github.com/kagefortysix/liteserve-android-http-server/releases/latest/download/LiteServe-debug.apk)**
+- **[View All Releases](https://github.com/kagefortysix/liteserve-android-http-server/releases)**
 
-## Build Manual
+> **Note:** Enable *Install unknown apps* on your Android device if prompted when installing the APK.
 
+---
+
+## Key Features
+
+### Simple, Minimalist Browser UI
+- Clean single-column directory browser with **zero external CDN dependencies** (100% offline/LAN-ready).
+- Automatic Light/Dark theme support (or manually selectable from app settings).
+- Path breadcrumbs, one-click column sorting (Name, Size, Modified), and optional instant client-side search filter.
+- Read-only by default — `Upload` (with drag-and-drop and progress bar), `+ Folder`, and delete controls only appear when explicitly enabled in the app.
+
+### Comprehensive In-App Settings
+- **Network & Server:** Custom port (`1024–65535`), bind interface (`0.0.0.0`, Wi-Fi only, `127.0.0.1`, or custom IP), max concurrent connections, socket timeout, HTTP/1.1 Keep-Alive, WakeLock & Wi-Fi Lock, auto-start on boot, and auto-start on app launch.
+- **Root Directory & Routing:** Ready-to-use default folder, Android Storage Access Framework (SAF) folder picker, direct filesystem path mode, configurable index files (`index.html`, `index.htm`), directory listing toggle, dotfiles (`.hidden`) toggle, and **SPA Fallback** mode (for React/Vue/Angular apps).
+- **Write & Upload Controls:** Master read-only lock, toggleable browser file upload, folder creation, file deletion, configurable max upload size (MB), and overwrite vs. automatic duplicate renaming (`file (1).ext`).
+- **Security & Access Control:** HTTP Basic Authentication (username, password, realm), IP filtering (Allow All / Whitelist / Blacklist with single IP, wildcard `192.168.1.*`, and CIDR `192.168.1.0/24` rules), and security headers (`X-Content-Type-Options`, `Referrer-Policy`).
+- **HTTP, Performance & Headers:** Automatic **GZIP** compression, **HTTP Range (`206 Partial Content`)** for media streaming and resumable downloads, **ETag (`304 Not Modified`)**, customizable `Cache-Control`, full **CORS** configuration, custom HTTP response headers, custom MIME type overrides, and configurable `Server` header.
+- **Browser Appearance:** Custom page title, theme (`Auto`, `Light`, `Dark`), default file sort order, search bar toggle, and footer toggle.
+- **Dashboard, QR, Logs & File Browser:** Real-time traffic metrics (uptime, active connections, requests, bytes sent/received), scannable QR code for instant access, persistent foreground service with Stop notification action, live filterable HTTP access logs, built-in root file explorer, and JSON configuration export/import.
+
+---
+
+## Building from Source
+
+### Requirements
+- JDK 17+
+- Android SDK (API 36)
+
+### Commands
 ```bash
+# Run HTTP server unit tests
 ./gradlew :app:testDebugUnitTest
-./gradlew :app:assembleRelease
+
+# Build Debug & Release APKs
+./gradlew :app:assembleDebug :app:assembleRelease
 ```
+
+APKs are also automatically tested, built, and published via [GitHub Actions](https://github.com/kagefortysix/liteserve-android-http-server/actions/workflows/build-apk.yml) on every push to `main`.
