@@ -10,13 +10,13 @@
 
 ## Download APK
 
-Click below to download the latest pre-built APK directly:
+Click a link below to download the latest pre-built APK directly:
 
 - **[Download LiteServe-release.apk (Recommended)](https://github.com/kagefortysix/liteserve-android-http-server/releases/latest/download/LiteServe-release.apk)**
 - **[Download LiteServe-debug.apk](https://github.com/kagefortysix/liteserve-android-http-server/releases/latest/download/LiteServe-debug.apk)**
-- **[View All Releases](https://github.com/kagefortysix/liteserve-android-http-server/releases)**
+- **[Browse All Releases](https://github.com/kagefortysix/liteserve-android-http-server/releases)**
 
-> **Note:** Enable *Install unknown apps* on your Android device if prompted when installing the APK.
+> **Note:** Allow *Install unknown apps* on your Android device if prompted during installation.
 
 ---
 
@@ -24,18 +24,35 @@ Click below to download the latest pre-built APK directly:
 
 ### Simple, Minimalist Browser UI
 - Clean single-column directory browser with **zero external CDN dependencies** (100% offline/LAN-ready).
+- **Multi-Select & Streaming ZIP Download:** Select individual files, folders, or all visible items via subtle checkboxes and download them together as a streamed `.zip` archive (HTTP/1.1 chunked streaming — zero browser memory limits).
 - Automatic Light/Dark theme support (or manually selectable from app settings).
 - Path breadcrumbs, one-click column sorting (Name, Size, Modified), and optional instant client-side search filter.
-- Read-only by default — `Upload` (with drag-and-drop and progress bar), `+ Folder`, and delete controls only appear when explicitly enabled in the app.
+- Read-only by default — `Upload` (with drag-and-drop and progress bar), `+ Folder`, and delete actions only appear when explicitly enabled in Settings.
+
+### Multi-Language Support (Auto System Default)
+- Automatically matches your Android device's system language by default (with English fallback) and lets you switch languages live anytime in **Settings → Language & General** (applies to both the Android app and browser interface):
+  - **English**, **Bahasa Indonesia**, **Español**, **Português**, **Deutsch**, **Français**, **中文 (简体)**, **日本語**, and **한국어**.
 
 ### Comprehensive In-App Settings
 - **Network & Server:** Custom port (`1024–65535`), bind interface (`0.0.0.0`, Wi-Fi only, `127.0.0.1`, or custom IP), max concurrent connections, socket timeout, HTTP/1.1 Keep-Alive, WakeLock & Wi-Fi Lock, auto-start on boot, and auto-start on app launch.
 - **Root Directory & Routing:** Ready-to-use default folder, Android Storage Access Framework (SAF) folder picker, direct filesystem path mode, configurable index files (`index.html`, `index.htm`), directory listing toggle, dotfiles (`.hidden`) toggle, and **SPA Fallback** mode (for React/Vue/Angular apps).
-- **Write & Upload Controls:** Master read-only lock, toggleable browser file upload, folder creation, file deletion, configurable max upload size (MB), and overwrite vs. automatic duplicate renaming (`file (1).ext`).
+- **File Operations & ZIP:** Toggle browser multi-select & ZIP download, configurable max ZIP size limit (MB), master read-only lock, toggleable browser file upload, folder creation, file deletion, configurable max upload size (MB), and overwrite vs. automatic duplicate renaming (`file (1).ext`).
 - **Security & Access Control:** HTTP Basic Authentication (username, password, realm), IP filtering (Allow All / Whitelist / Blacklist with single IP, wildcard `192.168.1.*`, and CIDR `192.168.1.0/24` rules), and security headers (`X-Content-Type-Options`, `Referrer-Policy`).
 - **HTTP, Performance & Headers:** Automatic **GZIP** compression, **HTTP Range (`206 Partial Content`)** for media streaming and resumable downloads, **ETag (`304 Not Modified`)**, customizable `Cache-Control`, full **CORS** configuration, custom HTTP response headers, custom MIME type overrides, and configurable `Server` header.
 - **Browser Appearance:** Custom page title, theme (`Auto`, `Light`, `Dark`), default file sort order, search bar toggle, and footer toggle.
-- **Dashboard, QR, Logs & File Browser:** Real-time traffic metrics (uptime, active connections, requests, bytes sent/received), scannable QR code for instant access, persistent foreground service with Stop notification action, live filterable HTTP access logs, built-in root file explorer, and JSON configuration export/import.
+- **Dashboard, QR, Logs & In-App File Manager:** Real-time traffic metrics (uptime, active connections, requests, bytes sent/received), scannable QR code, persistent foreground service with Stop action, live filterable HTTP access logs, built-in root file explorer with **multi-select & create ZIP archive**, and JSON configuration export/import.
+
+---
+
+## Changelog
+
+### v1.1.0
+- Added **multi-language support** for 9 major languages (English, Indonesian, Spanish, Portuguese, German, French, Simplified Chinese, Japanese, Korean) with **System Default** auto-detection and live language switching for both the app and browser UI.
+- Added **multi-select & streaming ZIP download** in the minimalist browser UI (with configurable toggle and max ZIP size limit in Settings).
+- Added **in-app multi-select & Zip** archive creation in the Files tab.
+
+### v1.0.0
+- Initial release of LiteServe Android HTTP Server with comprehensive in-app settings and a minimalist browser UI.
 
 ---
 
@@ -54,4 +71,4 @@ Click below to download the latest pre-built APK directly:
 ./gradlew :app:assembleDebug :app:assembleRelease
 ```
 
-APKs are also automatically tested, built, and published via [GitHub Actions](https://github.com/kagefortysix/liteserve-android-http-server/actions/workflows/build-apk.yml) on every push to `main`.
+APKs are automatically tested, built, and published to GitHub Releases via [GitHub Actions](https://github.com/kagefortysix/liteserve-android-http-server/actions/workflows/build-apk.yml) on every push to `main`.

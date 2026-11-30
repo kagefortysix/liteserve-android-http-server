@@ -40,6 +40,20 @@ enum class BrowserSortBy {
 }
 
 @Serializable
+enum class AppLanguage(val code: String, val nativeName: String) {
+    SYSTEM("system", "System Default"),
+    EN("en", "English"),
+    ID("id", "Bahasa Indonesia"),
+    ES("es", "Español"),
+    ZH("zh", "中文 (简体)"),
+    JA("ja", "日本語"),
+    DE("de", "Deutsch"),
+    FR("fr", "Français"),
+    PT("pt", "Português"),
+    KO("ko", "한국어")
+}
+
+@Serializable
 data class ServerConfig(
     // Network & Server
     val port: Int = 8080,
@@ -70,6 +84,8 @@ data class ServerConfig(
     val allowDelete: Boolean = false,
     val maxUploadSizeMb: Int = 200,
     val overwriteOnUpload: Boolean = false,
+    val allowZipDownload: Boolean = true,
+    val maxZipSizeMb: Int = 500,
 
     // Security & Access Control
     val basicAuthEnabled: Boolean = false,
@@ -100,9 +116,10 @@ data class ServerConfig(
     val browserShowSearch: Boolean = true,
     val browserShowFooter: Boolean = true,
 
-    // Logging
+    // Logging & App
     val loggingEnabled: Boolean = true,
-    val maxLogEntries: Int = 500
+    val maxLogEntries: Int = 500,
+    val appLanguage: AppLanguage = AppLanguage.SYSTEM
 ) {
     val effectiveAllowUpload: Boolean
         get() = !readOnlyMode && allowUpload
@@ -116,11 +133,15 @@ data class ServerConfig(
     val maxUploadSizeBytes: Long
         get() = if (maxUploadSizeMb <= 0) Long.MAX_VALUE else maxUploadSizeMb.toLong() * 1024L * 1024L
 
+    val maxZipSizeBytes: Long
+        get() = if (maxZipSizeMb <= 0) Long.MAX_VALUE else maxZipSizeMb.toLong() * 1024L * 1024L
+
     fun sanitized(): ServerConfig = copy(
         port = port.coerceIn(1024, 65535),
         maxConnections = maxConnections.coerceIn(1, 256),
         socketTimeoutSeconds = socketTimeoutSeconds.coerceIn(5, 300),
         maxUploadSizeMb = maxUploadSizeMb.coerceIn(0, 10240),
+        maxZipSizeMb = maxZipSizeMb.coerceIn(0, 10240),
         maxLogEntries = maxLogEntries.coerceIn(50, 5000),
         browserTitle = browserTitle.ifBlank { "LiteServe" },
         basicAuthRealm = basicAuthRealm.ifBlank { "LiteServe" },

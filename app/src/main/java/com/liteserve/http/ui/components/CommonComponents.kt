@@ -59,6 +59,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.liteserve.http.i18n.LocalStrings
 
 @Composable
 fun SettingsSectionCard(
@@ -220,6 +221,7 @@ fun TextInputDialog(
     onDismiss: () -> Unit,
     onConfirm: (String) -> Unit
 ) {
+    val s = LocalStrings.current
     var text by remember(initialValue) { mutableStateOf(initialValue) }
     var showPassword by remember { mutableStateOf(false) }
 
@@ -264,12 +266,12 @@ fun TextInputDialog(
         },
         confirmButton = {
             TextButton(onClick = { onConfirm(text) }) {
-                Text("Simpan")
+                Text(s.save)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Batal")
+                Text(s.cancel)
             }
         }
     )
@@ -283,12 +285,13 @@ fun <T> SingleChoiceDialog(
     onDismiss: () -> Unit,
     onSelect: (T) -> Unit
 ) {
+    val s = LocalStrings.current
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
-            Column {
-                options.forEach { (value, label) ->
+            LazyColumn(modifier = Modifier.heightIn(max = 360.dp)) {
+                items(options) { (value, label) ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -308,7 +311,7 @@ fun <T> SingleChoiceDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Tutup") }
+            TextButton(onClick = onDismiss) { Text(s.close) }
         }
     )
 }
@@ -322,6 +325,7 @@ fun StringListEditorDialog(
     onDismiss: () -> Unit,
     onSave: (List<String>) -> Unit
 ) {
+    val s = LocalStrings.current
     var list by remember(items) { mutableStateOf(items) }
     var draft by remember { mutableStateOf("") }
 
@@ -354,13 +358,13 @@ fun StringListEditorDialog(
                             }
                         }
                     ) {
-                        Icon(Icons.Default.Add, contentDescription = "Tambah")
+                        Icon(Icons.Default.Add, contentDescription = s.add)
                     }
                 }
                 Spacer(Modifier.height(10.dp))
                 if (list.isEmpty()) {
                     Text(
-                        "Belum ada aturan.",
+                        s.noRulesYet,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -381,7 +385,7 @@ fun StringListEditorDialog(
                                 IconButton(onClick = { list = list - entry }) {
                                     Icon(
                                         Icons.Default.Delete,
-                                        contentDescription = "Hapus",
+                                        contentDescription = s.delete,
                                         tint = MaterialTheme.colorScheme.error
                                     )
                                 }
@@ -392,10 +396,10 @@ fun StringListEditorDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onSave(list) }) { Text("Simpan") }
+            TextButton(onClick = { onSave(list) }) { Text(s.save) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Batal") }
+            TextButton(onClick = onDismiss) { Text(s.cancel) }
         }
     )
 }
@@ -410,6 +414,7 @@ fun KeyValueMapEditorDialog(
     onDismiss: () -> Unit,
     onSave: (Map<String, String>) -> Unit
 ) {
+    val s = LocalStrings.current
     var map by remember(entries) { mutableStateOf(entries.toMutableMap().toMap()) }
     var keyDraft by remember { mutableStateOf("") }
     var valueDraft by remember { mutableStateOf("") }
@@ -453,13 +458,13 @@ fun KeyValueMapEditorDialog(
                             }
                         }
                     ) {
-                        Icon(Icons.Default.Add, contentDescription = "Tambah")
+                        Icon(Icons.Default.Add, contentDescription = s.add)
                     }
                 }
                 Spacer(Modifier.height(10.dp))
                 if (map.isEmpty()) {
                     Text(
-                        "Belum ada entri kustom.",
+                        s.noCustomEntries,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -479,7 +484,7 @@ fun KeyValueMapEditorDialog(
                                 IconButton(onClick = { map = map - k }) {
                                     Icon(
                                         Icons.Default.Delete,
-                                        contentDescription = "Hapus",
+                                        contentDescription = s.delete,
                                         tint = MaterialTheme.colorScheme.error
                                     )
                                 }
@@ -490,10 +495,10 @@ fun KeyValueMapEditorDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onSave(map) }) { Text("Simpan") }
+            TextButton(onClick = { onSave(map) }) { Text(s.save) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Batal") }
+            TextButton(onClick = onDismiss) { Text(s.cancel) }
         }
     )
 }
@@ -506,9 +511,10 @@ fun QrCodeDialog(
     onOpenBrowser: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val s = LocalStrings.current
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Pindai QR untuk Membuka") },
+        title = { Text(s.scanQrTitle) },
         text = {
             Column(
                 modifier = Modifier.fillMaxWidth(),
@@ -536,13 +542,13 @@ fun QrCodeDialog(
                 )
                 Spacer(Modifier.height(12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = onCopy) { Text("Salin URL") }
-                    OutlinedButton(onClick = onOpenBrowser) { Text("Buka Browser") }
+                    OutlinedButton(onClick = onCopy) { Text(s.copyUrl) }
+                    OutlinedButton(onClick = onOpenBrowser) { Text(s.openBrowser) }
                 }
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Tutup") }
+            TextButton(onClick = onDismiss) { Text(s.close) }
         }
     )
 }

@@ -1,5 +1,7 @@
 package com.liteserve.http.server
 
+import com.liteserve.http.i18n.StringsRegistry
+import com.liteserve.http.model.AppLanguage
 import com.liteserve.http.model.BrowserTheme
 import com.liteserve.http.model.IpFilterMode
 import com.liteserve.http.model.ServerConfig
@@ -20,7 +22,9 @@ import java.net.Socket
 import java.net.URL
 import java.nio.charset.StandardCharsets
 import java.util.Base64
+import java.util.Locale
 import java.util.zip.GZIPInputStream
+import java.util.zip.ZipInputStream
 
 class HttpServerEngineTest {
 
@@ -296,6 +300,75 @@ class HttpServerEngineTest {
         val blockedDel = openConn(port, "/uploads/test%20(1).bin", "DELETE")
         assertEquals(403, blockedDel.responseCode)
         assertTrue(secondFile.exists())
+    }
+
+    @Test
+    fun zipDownloadSelection_streamsFilesAndFolders_andRespectsSettings() {
+        File(rootDir, "alpha.txt").writeText("alpha-content")
+        val sub = File(rootDir, "docs").apply { mkdir() }
+        File(sub, "guide.md").writeText("# LiteServe Guide")
+        File(sub, ".hidden").writeText("secret")
+
+        config = config.copy(allowZipDownload = true, showHiddenFiles = false)
+        val port = startServer()
+
+        // Browser directory HTML includes selection checkboxes & Download ZIP button
+        val html = openConn(port, "/").inputStream.bufferedReader().readText()
+        assertTrue(html.contains("id=\"btn-zip\""))
+        assertTrue(html.contains("class=\"row-chk\""))
+
+        // POST ?action=zip with form-encoded selected items
+        val formBody = "item=alpha.txt&item=docs".toByteArray(StandardCharsets.UTF_8)
+        val zipConn = openConn(port, "/?action=zip", "POST")
+        zipConn.doOutput = true
+        zipConn.setRequestProperty("Content-Type", "application/x-www-form-urlencoded")
+        zipConn.setFixedLengthStreamingMode(formBody.size)
+        zipConn.outputStream.use { it.write(formBody) }
+
+        assertEquals(200, zipConn.responseCode)
+        assertEquals("application/zip", zipConn.getHeaderField("Content-Type"))
+        assertTrue(zipConn.getHeaderField("Content-Disposition").orEmpty().contains(".zip"))
+
+        val zipBytes = zipConn.inputStream.readBytes()
+        val entries = mutableMapOf<String, String>()
+        ZipInputStream(ByteArrayInputStream(zipBytes)).use { zis ->
+            while (true) {
+                val entry = zis.nextEntry ?: break
+                entries[entry.name] = zis.readBytes().toString(StandardCharsets.UTF_8)
+                zis.closeEntry()
+            }
+        }
+
+        assertEquals("alpha-content", entries["alpha.txt"])
+        assertEquals("# LiteServe Guide", entries["docs/guide.md"])
+        assertFalse(entries.containsKey("docs/.hidden"))
+
+        // Empty selection returns 400
+        val emptyConn = openConn(port, "/?action=zip", "GET")
+        assertEquals(400, emptyConn.responseCode)
+
+        // Disabled setting returns 403
+        config = config.copy(allowZipDownload = false)
+        val disabledConn = openConn(port, "/?action=zip&item=alpha.txt", "GET")
+        assertEquals(403, disabledConn.responseCode)
+    }
+
+    @Test
+    fun i18n_systemLocaleDetectionAndBrowserLocalization() {
+        assertEquals("id", StringsRegistry.resolve(AppLanguage.SYSTEM, Locale.forLanguageTag("in-ID")).langCode)
+        assertEquals("id", StringsRegistry.resolve(AppLanguage.SYSTEM, Locale.forLanguageTag("id-ID")).langCode)
+        assertEquals("ja", StringsRegistry.resolve(AppLanguage.SYSTEM, Locale.JAPANESE).langCode)
+        assertEquals("es", StringsRegistry.resolve(AppLanguage.SYSTEM, Locale.forLanguageTag("es-ES")).langCode)
+        assertEquals("zh", StringsRegistry.resolve(AppLanguage.SYSTEM, Locale.SIMPLIFIED_CHINESE).langCode)
+        assertEquals("en", StringsRegistry.resolve(AppLanguage.SYSTEM, Locale.forLanguageTag("sv-SE")).langCode)
+
+        File(rootDir, "readme.txt").writeText("hello")
+        config = config.copy(appLanguage = AppLanguage.JA)
+        val port = startServer()
+
+        val html = openConn(port, "/").inputStream.bufferedReader().readText()
+        assertTrue(html.contains("<html lang=\"ja\""))
+        assertTrue(html.contains("ZIPダウンロード"))
     }
 
     private fun buildMultipartBody(boundary: String, filename: String, content: ByteArray): ByteArray {

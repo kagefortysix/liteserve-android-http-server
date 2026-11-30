@@ -28,6 +28,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,6 +40,8 @@ import androidx.core.content.ContextCompat
 import androidx.documentfile.provider.DocumentFile
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.liteserve.http.data.ServerRuntimeStore
+import com.liteserve.http.i18n.LocalStrings
+import com.liteserve.http.i18n.StringsRegistry
 import com.liteserve.http.model.StorageMode
 import com.liteserve.http.service.HttpServerService
 import com.liteserve.http.ui.screens.DashboardScreen
@@ -46,12 +49,13 @@ import com.liteserve.http.ui.screens.FilesScreen
 import com.liteserve.http.ui.screens.LogsScreen
 import com.liteserve.http.ui.screens.SettingsScreen
 import com.liteserve.http.ui.theme.LiteServeTheme
+import java.util.Locale
 
-private enum class MainTab(val title: String, val icon: ImageVector) {
-    DASHBOARD("Beranda", Icons.Default.Dashboard),
-    SETTINGS("Pengaturan", Icons.Default.Tune),
-    LOGS("Log", Icons.AutoMirrored.Filled.ReceiptLong),
-    FILES("Berkas", Icons.Default.Folder)
+private enum class MainTab(val icon: ImageVector) {
+    DASHBOARD(Icons.Default.Dashboard),
+    SETTINGS(Icons.Default.Tune),
+    LOGS(Icons.AutoMirrored.Filled.ReceiptLong),
+    FILES(Icons.Default.Folder)
 }
 
 class MainActivity : ComponentActivity() {
@@ -73,7 +77,7 @@ class MainActivity : ComponentActivity() {
             }
             val displayName = DocumentFile.fromTreeUri(this, uri)?.name
                 ?: uri.lastPathSegment
-                ?: "Folder Terpilih"
+                ?: "Selected Folder"
             repo.update {
                 it.copy(
                     storageMode = StorageMode.SAF_TREE,
@@ -81,11 +85,12 @@ class MainActivity : ComponentActivity() {
                     safDisplayName = displayName
                 )
             }
+            val s = StringsRegistry.resolve(repo.config.value.appLanguage)
             if (ServerRuntimeStore.stats.value.isRunning) {
                 needsRestartState.value = true
-                Toast.makeText(this, "Folder dipilih: $displayName. Restart server untuk menerapkan.", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "$displayName — ${s.folderSelectedRestart}", Toast.LENGTH_SHORT).show()
             } else {
-                Toast.makeText(this, "Folder root: $displayName", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "${s.summaryRoot}: $displayName", Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -145,113 +150,126 @@ class MainActivity : ComponentActivity() {
         val logs by ServerRuntimeStore.logs.collectAsStateWithLifecycle()
         val logsPaused by ServerRuntimeStore.logsPaused.collectAsStateWithLifecycle()
 
-        var selectedTab by remember { mutableStateOf(MainTab.DASHBOARD) }
-        val rootLabel = remember(config.storageMode, config.safDisplayName, config.directPath) {
-            repo.activeRootLabel(config)
+        val systemLocale = Locale.getDefault()
+        val strings = remember(config.appLanguage, systemLocale) {
+            StringsRegistry.resolve(config.appLanguage, systemLocale)
         }
 
-        Scaffold(
-            topBar = {
-                TopAppBar(
-                    title = {
-                        Text(
-                            text = when (selectedTab) {
-                                MainTab.DASHBOARD -> "LiteServe"
-                                MainTab.SETTINGS -> "Pengaturan Server"
-                                MainTab.LOGS -> "Log Akses (${logs.size})"
-                                MainTab.FILES -> "Berkas Root"
-                            },
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                )
-            },
-            bottomBar = {
-                NavigationBar {
-                    MainTab.entries.forEach { tab ->
-                        NavigationBarItem(
-                            selected = selectedTab == tab,
-                            onClick = { selectedTab = tab },
-                            icon = { Icon(tab.icon, contentDescription = tab.title) },
-                            label = { Text(tab.title) }
-                        )
-                    }
-                }
-            }
-        ) { innerPadding ->
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
-            ) {
-                when (selectedTab) {
-                    MainTab.DASHBOARD -> DashboardScreen(
-                        config = config,
-                        stats = stats,
-                        rootLabel = rootLabel,
-                        onStartServer = {
-                            onMarkNeedsRestart(false)
-                            HttpServerService.start(this@MainActivity)
-                        },
-                        onStopServer = {
-                            onMarkNeedsRestart(false)
-                            HttpServerService.stop(this@MainActivity)
-                        },
-                        onRestartServer = {
-                            onMarkNeedsRestart(false)
-                            HttpServerService.restart(this@MainActivity)
-                        },
-                        onPickSafFolder = onPickSafFolder,
-                        onOpenSettings = { selectedTab = MainTab.SETTINGS }
-                    )
+        var selectedTab by remember { mutableStateOf(MainTab.DASHBOARD) }
+        val rootLabel = remember(config.storageMode, config.safDisplayName, config.directPath, strings) {
+            repo.activeRootLabel(config, strings)
+        }
 
-                    MainTab.SETTINGS -> SettingsScreen(
-                        config = config,
-                        isServerRunning = stats.isRunning,
-                        needsRestart = needsRestart,
-                        rootLabel = rootLabel,
-                        onUpdateConfig = { requiresRestart, transform ->
-                            repo.update(transform)
-                            if (requiresRestart && stats.isRunning) {
-                                onMarkNeedsRestart(true)
-                            }
-                        },
-                        onRestartServer = {
-                            onMarkNeedsRestart(false)
-                            HttpServerService.restart(this@MainActivity)
-                        },
-                        onPickSafFolder = onPickSafFolder,
-                        onRequestAllFilesAccess = onRequestAllFilesAccess,
-                        onExportJson = { repo.exportJson() },
-                        onImportJson = { raw ->
-                            val res = repo.importJson(raw)
-                            if (res.isSuccess && stats.isRunning) {
-                                onMarkNeedsRestart(true)
-                            }
-                            res
-                        },
-                        onResetConfig = {
-                            repo.resetToDefault()
-                            if (stats.isRunning) {
-                                onMarkNeedsRestart(true)
-                            }
+        CompositionLocalProvider(LocalStrings provides strings) {
+            Scaffold(
+                topBar = {
+                    TopAppBar(
+                        title = {
+                            Text(
+                                text = when (selectedTab) {
+                                    MainTab.DASHBOARD -> "LiteServe"
+                                    MainTab.SETTINGS -> strings.titleSettings
+                                    MainTab.LOGS -> "${strings.titleLogsPrefix} (${logs.size})"
+                                    MainTab.FILES -> strings.titleFiles
+                                },
+                                fontWeight = FontWeight.SemiBold
+                            )
                         }
                     )
+                },
+                bottomBar = {
+                    NavigationBar {
+                        MainTab.entries.forEach { tab ->
+                            val label = when (tab) {
+                                MainTab.DASHBOARD -> strings.tabDashboard
+                                MainTab.SETTINGS -> strings.tabSettings
+                                MainTab.LOGS -> strings.tabLogs
+                                MainTab.FILES -> strings.tabFiles
+                            }
+                            NavigationBarItem(
+                                selected = selectedTab == tab,
+                                onClick = { selectedTab = tab },
+                                icon = { Icon(tab.icon, contentDescription = label) },
+                                label = { Text(label) }
+                            )
+                        }
+                    }
+                }
+            ) { innerPadding ->
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                ) {
+                    when (selectedTab) {
+                        MainTab.DASHBOARD -> DashboardScreen(
+                            config = config,
+                            stats = stats,
+                            rootLabel = rootLabel,
+                            onStartServer = {
+                                onMarkNeedsRestart(false)
+                                HttpServerService.start(this@MainActivity)
+                            },
+                            onStopServer = {
+                                onMarkNeedsRestart(false)
+                                HttpServerService.stop(this@MainActivity)
+                            },
+                            onRestartServer = {
+                                onMarkNeedsRestart(false)
+                                HttpServerService.restart(this@MainActivity)
+                            },
+                            onPickSafFolder = onPickSafFolder,
+                            onOpenSettings = { selectedTab = MainTab.SETTINGS }
+                        )
 
-                    MainTab.LOGS -> LogsScreen(
-                        logs = logs,
-                        isPaused = logsPaused,
-                        loggingEnabled = config.loggingEnabled,
-                        onTogglePause = { ServerRuntimeStore.toggleLogsPaused() },
-                        onClearLogs = { ServerRuntimeStore.clearLogs() }
-                    )
+                        MainTab.SETTINGS -> SettingsScreen(
+                            config = config,
+                            isServerRunning = stats.isRunning,
+                            needsRestart = needsRestart,
+                            rootLabel = rootLabel,
+                            onUpdateConfig = { requiresRestart, transform ->
+                                repo.update(transform)
+                                if (requiresRestart && stats.isRunning) {
+                                    onMarkNeedsRestart(true)
+                                }
+                            },
+                            onRestartServer = {
+                                onMarkNeedsRestart(false)
+                                HttpServerService.restart(this@MainActivity)
+                            },
+                            onPickSafFolder = onPickSafFolder,
+                            onRequestAllFilesAccess = onRequestAllFilesAccess,
+                            onExportJson = { repo.exportJson() },
+                            onImportJson = { raw ->
+                                val res = repo.importJson(raw)
+                                if (res.isSuccess && stats.isRunning) {
+                                    onMarkNeedsRestart(true)
+                                }
+                                res
+                            },
+                            onResetConfig = {
+                                repo.resetToDefault()
+                                if (stats.isRunning) {
+                                    onMarkNeedsRestart(true)
+                                }
+                            }
+                        )
 
-                    MainTab.FILES -> FilesScreen(
-                        config = config,
-                        rootLabel = rootLabel,
-                        fileSystemProvider = { repo.createActiveFileSystem(config) },
-                        onPickSafFolder = onPickSafFolder
-                    )
+                        MainTab.LOGS -> LogsScreen(
+                            logs = logs,
+                            isPaused = logsPaused,
+                            loggingEnabled = config.loggingEnabled,
+                            onTogglePause = { ServerRuntimeStore.toggleLogsPaused() },
+                            onClearLogs = { ServerRuntimeStore.clearLogs() }
+                        )
+
+                        MainTab.FILES -> FilesScreen(
+                            config = config,
+                            rootLabel = rootLabel,
+                            fileSystemProvider = { repo.createActiveFileSystem(config) },
+                            onPickSafFolder = onPickSafFolder
+                        )
+                    }
                 }
             }
         }

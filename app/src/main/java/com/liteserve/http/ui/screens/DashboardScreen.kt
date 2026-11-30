@@ -59,6 +59,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.liteserve.http.i18n.AppStrings
+import com.liteserve.http.i18n.LocalStrings
 import com.liteserve.http.model.BindMode
 import com.liteserve.http.model.BrowserTheme
 import com.liteserve.http.model.IpFilterMode
@@ -82,6 +84,7 @@ fun DashboardScreen(
     onOpenSettings: () -> Unit
 ) {
     val context = LocalContext.current
+    val s = LocalStrings.current
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var qrTargetUrl by remember { mutableStateOf<String?>(null) }
 
@@ -122,33 +125,30 @@ fun DashboardScreen(
                 Column(modifier = Modifier.padding(18.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(
-                                modifier = Modifier
-                                    .size(12.dp)
-                                    .clip(CircleShape)
-                                    .background(if (stats.isRunning) Color(0xFF10B981) else Color(0xFF94A3B8))
+                        Box(
+                            modifier = Modifier
+                                .size(12.dp)
+                                .clip(CircleShape)
+                                .background(if (stats.isRunning) Color(0xFF10B981) else Color(0xFF94A3B8))
+                        )
+                        Spacer(Modifier.width(10.dp))
+                        Column {
+                            Text(
+                                text = if (stats.isRunning) s.serverRunning else s.serverStopped,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
                             )
-                            Spacer(Modifier.width(10.dp))
-                            Column {
-                                Text(
-                                    text = if (stats.isRunning) "Server Aktif" else "Server Berhenti",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Text(
-                                    text = if (stats.isRunning) {
-                                        "Port ${stats.boundPort} • Uptime ${FormatUtils.formatUptime(stats.startedAtMillis, nowMillis)}"
-                                    } else {
-                                        "Siap dijalankan di port ${config.port}"
-                                    },
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
+                            Text(
+                                text = if (stats.isRunning) {
+                                    "Port ${stats.boundPort} • ${FormatUtils.formatUptime(stats.startedAtMillis, nowMillis)}"
+                                } else {
+                                    "${s.readyOnPort} ${config.port}"
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
                     }
 
@@ -183,7 +183,7 @@ fun DashboardScreen(
                             ) {
                                 Icon(Icons.Default.PlayArrow, contentDescription = null)
                                 Spacer(Modifier.width(8.dp))
-                                Text("Jalankan Server", fontWeight = FontWeight.SemiBold)
+                                Text(s.startServer, fontWeight = FontWeight.SemiBold)
                             }
                         } else {
                             Button(
@@ -197,14 +197,14 @@ fun DashboardScreen(
                             ) {
                                 Icon(Icons.Default.Stop, contentDescription = null)
                                 Spacer(Modifier.width(8.dp))
-                                Text("Hentikan", fontWeight = FontWeight.SemiBold)
+                                Text(s.stopServer, fontWeight = FontWeight.SemiBold)
                             }
                             FilledTonalButton(
                                 onClick = onRestartServer,
                                 modifier = Modifier.height(48.dp),
                                 shape = RoundedCornerShape(12.dp)
                             ) {
-                                Icon(Icons.Default.Refresh, contentDescription = "Restart")
+                                Icon(Icons.Default.Refresh, contentDescription = s.restart)
                             }
                         }
                     }
@@ -223,13 +223,13 @@ fun DashboardScreen(
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text(
-                            text = "Alamat Akses Browser",
+                            text = s.accessUrlsTitle,
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold
                         )
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            text = "Buka salah satu alamat ini di browser HP lain atau PC dalam jaringan yang sama.",
+                            text = s.accessUrlsHint,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -261,17 +261,17 @@ fun DashboardScreen(
                                         overflow = TextOverflow.Ellipsis
                                     )
                                 }
-                                IconButton(onClick = { copyToClipboard(context, url) }) {
-                                    Icon(Icons.Default.ContentCopy, contentDescription = "Salin", modifier = Modifier.size(20.dp))
+                                IconButton(onClick = { copyToClipboard(context, url, s.urlCopied) }) {
+                                    Icon(Icons.Default.ContentCopy, contentDescription = s.copy, modifier = Modifier.size(20.dp))
                                 }
                                 IconButton(onClick = { qrTargetUrl = url }) {
                                     Icon(Icons.Default.QrCode2, contentDescription = "QR", modifier = Modifier.size(20.dp))
                                 }
-                                IconButton(onClick = { openInBrowser(context, url) }) {
-                                    Icon(Icons.Default.OpenInBrowser, contentDescription = "Buka", modifier = Modifier.size(20.dp))
+                                IconButton(onClick = { openInBrowser(context, url, s.noBrowserFound) }) {
+                                    Icon(Icons.Default.OpenInBrowser, contentDescription = s.openBrowser, modifier = Modifier.size(20.dp))
                                 }
-                                IconButton(onClick = { shareUrl(context, url) }) {
-                                    Icon(Icons.Default.Share, contentDescription = "Bagikan", modifier = Modifier.size(20.dp))
+                                IconButton(onClick = { shareUrl(context, url, s.shareUrlTitle) }) {
+                                    Icon(Icons.Default.Share, contentDescription = s.share, modifier = Modifier.size(20.dp))
                                 }
                             }
                         }
@@ -287,12 +287,12 @@ fun DashboardScreen(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 StatTile(
-                    label = "Koneksi Aktif",
+                    label = s.statActiveConn,
                     value = stats.activeConnections.toString(),
                     modifier = Modifier.weight(1f)
                 )
                 StatTile(
-                    label = "Total Request",
+                    label = s.statTotalReq,
                     value = stats.totalRequests.toString(),
                     modifier = Modifier.weight(1f)
                 )
@@ -304,12 +304,12 @@ fun DashboardScreen(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 StatTile(
-                    label = "Data Terkirim",
+                    label = s.statSent,
                     value = FormatUtils.formatBytes(stats.bytesSent),
                     modifier = Modifier.weight(1f)
                 )
                 StatTile(
-                    label = "Data Diterima",
+                    label = s.statReceived,
                     value = FormatUtils.formatBytes(stats.bytesReceived),
                     modifier = Modifier.weight(1f)
                 )
@@ -326,46 +326,47 @@ fun DashboardScreen(
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = "Ringkasan Konfigurasi",
+                        text = s.configSummaryTitle,
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold
                     )
                     Spacer(Modifier.height(10.dp))
 
-                    SummaryLine("Folder Root", rootLabel)
+                    SummaryLine(s.summaryRoot, rootLabel)
                     SummaryLine(
-                        "Jaringan",
-                        "${bindModeLabel(config.bindMode)} • Port ${config.port} • Maks ${config.maxConnections} koneksi"
+                        s.summaryNetwork,
+                        "${bindModeLabel(config.bindMode, s)} • Port ${config.port} • Max ${config.maxConnections}"
                     )
                     SummaryLine(
-                        "Akses Browser",
+                        s.summaryBrowser,
                         buildString {
-                            append(if (config.directoryListingEnabled) "Daftar file aktif" else "Daftar file mati")
+                            append(if (config.directoryListingEnabled) s.listingOn else s.listingOff)
+                            if (config.allowZipDownload) append(" • ZIP")
                             append(" • ")
                             append(
                                 when {
-                                    config.readOnlyMode -> "Read-Only Paksa"
+                                    config.readOnlyMode -> s.forcedReadOnly
                                     config.effectiveAllowUpload || config.effectiveAllowCreateFolder || config.effectiveAllowDelete -> {
                                         val caps = buildList {
                                             if (config.effectiveAllowUpload) add("Upload")
-                                            if (config.effectiveAllowCreateFolder) add("Folder")
-                                            if (config.effectiveAllowDelete) add("Hapus")
+                                            if (config.effectiveAllowCreateFolder) add("Mkdir")
+                                            if (config.effectiveAllowDelete) add("Delete")
                                         }
-                                        "Tulis: ${caps.joinToString(", ")}"
+                                        "${s.writeCapsPrefix}: ${caps.joinToString(", ")}"
                                     }
-                                    else -> "Read-Only"
+                                    else -> s.readOnly
                                 }
                             )
                         }
                     )
                     SummaryLine(
-                        "Keamanan",
+                        s.summarySecurity,
                         buildString {
-                            append(if (config.basicAuthEnabled) "Basic Auth (${config.basicAuthUsername})" else "Tanpa password")
+                            append(if (config.basicAuthEnabled) "Basic Auth (${config.basicAuthUsername})" else s.noPassword)
                             append(" • ")
                             append(
                                 when (config.ipFilterMode) {
-                                    IpFilterMode.ALLOW_ALL -> "Semua IP"
+                                    IpFilterMode.ALLOW_ALL -> s.allIps
                                     IpFilterMode.WHITELIST -> "Whitelist (${config.ipFilterRules.size})"
                                     IpFilterMode.BLACKLIST -> "Blacklist (${config.ipFilterRules.size})"
                                 }
@@ -373,7 +374,7 @@ fun DashboardScreen(
                         }
                     )
                     SummaryLine(
-                        "HTTP & Browser",
+                        s.summaryHttp,
                         buildString {
                             val feats = buildList {
                                 if (config.gzipEnabled) add("GZIP")
@@ -382,13 +383,13 @@ fun DashboardScreen(
                                 if (config.corsEnabled) add("CORS")
                                 if (config.spaFallbackEnabled) add("SPA")
                             }
-                            append(feats.joinToString(", ").ifEmpty { "Standar" })
-                            append(" • Tema ")
+                            append(feats.joinToString(", ").ifEmpty { "HTTP/1.1" })
+                            append(" • ${s.themePrefix}: ")
                             append(
                                 when (config.browserTheme) {
-                                    BrowserTheme.AUTO -> "Otomatis"
-                                    BrowserTheme.LIGHT -> "Terang"
-                                    BrowserTheme.DARK -> "Gelap"
+                                    BrowserTheme.AUTO -> s.themeAuto
+                                    BrowserTheme.LIGHT -> s.themeLight
+                                    BrowserTheme.DARK -> s.themeDark
                                 }
                             )
                         }
@@ -406,7 +407,7 @@ fun DashboardScreen(
                         ) {
                             Icon(Icons.Default.FolderOpen, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Pilih Folder")
+                            Text(s.pickFolder, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         FilledTonalButton(
                             onClick = onOpenSettings,
@@ -415,7 +416,7 @@ fun DashboardScreen(
                         ) {
                             Icon(Icons.Default.Tune, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Pengaturan")
+                            Text(s.tabSettings, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
@@ -428,8 +429,8 @@ fun DashboardScreen(
         QrCodeDialog(
             url = url,
             bitmap = bmp,
-            onCopy = { copyToClipboard(context, url) },
-            onOpenBrowser = { openInBrowser(context, url) },
+            onCopy = { copyToClipboard(context, url, s.urlCopied) },
+            onOpenBrowser = { openInBrowser(context, url, s.noBrowserFound) },
             onDismiss = { qrTargetUrl = null }
         )
     }
@@ -447,7 +448,9 @@ private fun StatTile(label: String, value: String, modifier: Modifier = Modifier
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
             Spacer(Modifier.height(4.dp))
             Text(
@@ -471,7 +474,7 @@ private fun SummaryLine(label: String, value: String) {
             text = label,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.width(104.dp)
+            modifier = Modifier.width(108.dp)
         )
         Text(
             text = value,
@@ -482,31 +485,31 @@ private fun SummaryLine(label: String, value: String) {
     }
 }
 
-private fun bindModeLabel(mode: BindMode): String = when (mode) {
-    BindMode.ALL_INTERFACES -> "Semua (0.0.0.0)"
-    BindMode.WIFI_ONLY -> "Wi-Fi Saja"
-    BindMode.LOCALHOST -> "Localhost"
-    BindMode.CUSTOM -> "IP Kustom"
+private fun bindModeLabel(mode: BindMode, s: AppStrings): String = when (mode) {
+    BindMode.ALL_INTERFACES -> "0.0.0.0"
+    BindMode.WIFI_ONLY -> s.bindWifi
+    BindMode.LOCALHOST -> "127.0.0.1"
+    BindMode.CUSTOM -> s.bindCustom
 }
 
-private fun copyToClipboard(context: Context, text: String) {
+private fun copyToClipboard(context: Context, text: String, prefix: String) {
     val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
     cm.setPrimaryClip(ClipData.newPlainText("LiteServe URL", text))
-    Toast.makeText(context, "URL disalin: $text", Toast.LENGTH_SHORT).show()
+    Toast.makeText(context, "$prefix: $text", Toast.LENGTH_SHORT).show()
 }
 
-private fun openInBrowser(context: Context, url: String) {
+private fun openInBrowser(context: Context, url: String, errMsg: String) {
     runCatching {
         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
     }.onFailure {
-        Toast.makeText(context, "Tidak ada browser ditemukan", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, errMsg, Toast.LENGTH_SHORT).show()
     }
 }
 
-private fun shareUrl(context: Context, url: String) {
+private fun shareUrl(context: Context, url: String, title: String) {
     val intent = Intent(Intent.ACTION_SEND).apply {
         type = "text/plain"
         putExtra(Intent.EXTRA_TEXT, url)
     }
-    context.startActivity(Intent.createChooser(intent, "Bagikan alamat server"))
+    context.startActivity(Intent.createChooser(intent, title))
 }

@@ -65,11 +65,28 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          TAG="v1.0.0"
+          VERSION=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts | head -n 1)
+          TAG="v${VERSION:-1.1.0}"
+          {
+            echo "## LiteServe ${TAG}"
+            echo ""
+            echo "Android HTTP Server featuring comprehensive in-app settings and a clean, minimalist browser UI."
+            echo ""
+            echo "### What's New"
+            echo "- **Multi-language support (9 major languages):** Automatically follows your Android device's system language by default (English, Bahasa Indonesia, Español, Português, Deutsch, Français, 中文, 日本語, 한국어) with instant switching in Settings."
+            echo "- **File/Folder Selection & Streaming ZIP Download:** Select multiple files and folders directly in the simple browser UI and download them as a streamed ZIP archive, plus configure toggle and max ZIP size in Settings."
+            echo "- **In-App Select & Zip:** Multi-select files and folders in the Files tab to create a ZIP archive right on the device."
+            echo ""
+            echo "### Downloads"
+            echo "- \`LiteServe-release.apk\` — Recommended installable APK"
+            echo "- \`LiteServe-debug.apk\` — Debug build"
+          } > release-notes.md
+
           if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --title "LiteServe $TAG" --notes-file release-notes.md
             gh release upload "$TAG" dist/LiteServe-release.apk dist/LiteServe-debug.apk --clobber
           else
             gh release create "$TAG" dist/LiteServe-release.apk dist/LiteServe-debug.apk \
-              --title "LiteServe v1.0.0" \
-              --notes "Android HTTP Server dengan pengaturan lengkap di aplikasi dan tampilan browser minimalis yang bersih & cepat."
+              --title "LiteServe $TAG" \
+              --notes-file release-notes.md
           fi

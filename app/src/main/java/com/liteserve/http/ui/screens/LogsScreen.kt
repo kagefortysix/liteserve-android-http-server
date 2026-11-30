@@ -48,15 +48,16 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.liteserve.http.i18n.LocalStrings
 import com.liteserve.http.model.AccessLogEntry
 import com.liteserve.http.util.FormatUtils
 
-private enum class LogFilter(val label: String) {
-    ALL("Semua"),
-    GET("GET"),
-    POST("POST"),
-    DELETE("DELETE"),
-    ERRORS("Error 4xx/5xx")
+private enum class LogFilter {
+    ALL,
+    GET,
+    POST,
+    DELETE,
+    ERRORS
 }
 
 @Composable
@@ -68,6 +69,7 @@ fun LogsScreen(
     onClearLogs: () -> Unit
 ) {
     val context = LocalContext.current
+    val s = LocalStrings.current
     var query by remember { mutableStateOf("") }
     var filter by remember { mutableStateOf(LogFilter.ALL) }
 
@@ -91,7 +93,6 @@ fun LogsScreen(
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        // Controls header
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -101,7 +102,7 @@ fun LogsScreen(
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
-                placeholder = { Text("Cari path / IP / status...") },
+                placeholder = { Text(s.searchLogsPlaceholder) },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                 singleLine = true,
                 modifier = Modifier.weight(1f)
@@ -110,7 +111,7 @@ fun LogsScreen(
             IconButton(onClick = onTogglePause) {
                 Icon(
                     imageVector = if (isPaused) Icons.Default.PlayArrow else Icons.Default.Pause,
-                    contentDescription = if (isPaused) "Lanjutkan" else "Jeda"
+                    contentDescription = null
                 )
             }
             IconButton(
@@ -120,18 +121,17 @@ fun LogsScreen(
                     }
                     val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                     cm.setPrimaryClip(ClipData.newPlainText("LiteServe Logs", dump))
-                    Toast.makeText(context, "${filtered.size} baris log disalin", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, "${filtered.size} ${s.logsCopiedSuffix}", Toast.LENGTH_SHORT).show()
                 },
                 enabled = filtered.isNotEmpty()
             ) {
-                Icon(Icons.Default.ContentCopy, contentDescription = "Salin log")
+                Icon(Icons.Default.ContentCopy, contentDescription = s.copy)
             }
             IconButton(onClick = onClearLogs, enabled = logs.isNotEmpty()) {
-                Icon(Icons.Default.DeleteSweep, contentDescription = "Bersihkan log")
+                Icon(Icons.Default.DeleteSweep, contentDescription = s.delete)
             }
         }
 
-        // Filter chips
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -140,24 +140,31 @@ fun LogsScreen(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             LogFilter.entries.forEach { f ->
+                val label = when (f) {
+                    LogFilter.ALL -> s.filterAll
+                    LogFilter.GET -> "GET"
+                    LogFilter.POST -> "POST"
+                    LogFilter.DELETE -> "DELETE"
+                    LogFilter.ERRORS -> s.filterErrors
+                }
                 FilterChip(
                     selected = filter == f,
                     onClick = { filter = f },
-                    label = { Text(f.label) }
+                    label = { Text(label) }
                 )
             }
         }
 
         if (!loggingEnabled) {
             Text(
-                text = "Pencatatan log sedang dinonaktifkan di Pengaturan.",
+                text = s.logsDisabledBanner,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
             )
         } else if (isPaused) {
             Text(
-                text = "Log dijeda — permintaan baru tidak ditampilkan sampai dilanjutkan.",
+                text = s.logsPausedBanner,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
@@ -173,7 +180,7 @@ fun LogsScreen(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = if (logs.isEmpty()) "Belum ada permintaan HTTP masuk." else "Tidak ada log yang cocok.",
+                    text = if (logs.isEmpty()) s.logsEmpty else s.logsNoMatch,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

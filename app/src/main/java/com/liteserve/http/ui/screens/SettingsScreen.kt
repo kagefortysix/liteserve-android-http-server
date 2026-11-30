@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Router
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -46,6 +47,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.liteserve.http.i18n.LocalStrings
+import com.liteserve.http.i18n.StringsRegistry
+import com.liteserve.http.model.AppLanguage
 import com.liteserve.http.model.BindMode
 import com.liteserve.http.model.BrowserSortBy
 import com.liteserve.http.model.BrowserTheme
@@ -60,9 +64,11 @@ import com.liteserve.http.ui.components.SingleChoiceDialog
 import com.liteserve.http.ui.components.StringListEditorDialog
 import com.liteserve.http.ui.components.SwitchSettingRow
 import com.liteserve.http.ui.components.TextInputDialog
+import java.util.Locale
 
 private enum class ActiveDialog {
     NONE,
+    APP_LANGUAGE,
     PORT,
     BIND_MODE,
     CUSTOM_BIND_IP,
@@ -72,6 +78,7 @@ private enum class ActiveDialog {
     DIRECT_PATH,
     INDEX_FILES,
     SPA_FALLBACK_FILE,
+    MAX_ZIP_MB,
     MAX_UPLOAD_MB,
     BASIC_AUTH_USER,
     BASIC_AUTH_PASS,
@@ -108,11 +115,14 @@ fun SettingsScreen(
     onResetConfig: () -> Unit
 ) {
     val context = LocalContext.current
+    val s = LocalStrings.current
     var dialog by remember { mutableStateOf(ActiveDialog.NONE) }
 
     val hasAllFilesPermission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
         Environment.isExternalStorageManager()
     } else true
+
+    val detectedLang = remember { StringsRegistry.fromLocale(Locale.getDefault()) }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -134,13 +144,13 @@ fun SettingsScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Perlu Restart Server",
+                                text = s.restartRequiredTitle,
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onTertiaryContainer
                             )
                             Text(
-                                text = "Perubahan port, bind IP, atau folder aktif setelah server di-restart.",
+                                text = s.restartRequiredBody,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onTertiaryContainer
                             )
@@ -149,161 +159,181 @@ fun SettingsScreen(
                         Button(onClick = onRestartServer) {
                             Icon(Icons.Default.Refresh, contentDescription = null)
                             Spacer(Modifier.width(4.dp))
-                            Text("Restart")
+                            Text(s.restart)
                         }
                     }
                 }
             }
         }
 
-        // 1. Jaringan & Server
+        // 0. Language & General
         item {
             SettingsSectionCard(
-                title = "Jaringan & Server",
+                title = s.secGeneral,
+                icon = Icons.Default.Translate,
+                initiallyExpanded = true
+            ) {
+                ClickableSettingRow(
+                    title = s.setLanguage,
+                    value = if (config.appLanguage == AppLanguage.SYSTEM) {
+                        "${s.systemDefault} (${detectedLang.nativeName})"
+                    } else {
+                        config.appLanguage.nativeName
+                    },
+                    subtitle = s.setLanguageSub,
+                    onClick = { dialog = ActiveDialog.APP_LANGUAGE }
+                )
+            }
+        }
+
+        // 1. Network & Server
+        item {
+            SettingsSectionCard(
+                title = s.secNetwork,
                 icon = Icons.Default.Router,
                 initiallyExpanded = true
             ) {
                 ClickableSettingRow(
-                    title = "Port Server",
+                    title = s.setPort,
                     value = config.port.toString(),
-                    subtitle = "Rentang 1024 – 65535 (default 8080)",
+                    subtitle = s.setPortSub,
                     onClick = { dialog = ActiveDialog.PORT }
                 )
                 SettingDivider()
                 ClickableSettingRow(
-                    title = "Alamat Bind (Interface)",
+                    title = s.setBindMode,
                     value = when (config.bindMode) {
-                        BindMode.ALL_INTERFACES -> "Semua Jaringan (0.0.0.0)"
-                        BindMode.WIFI_ONLY -> "Hanya Wi-Fi / LAN"
-                        BindMode.LOCALHOST -> "Hanya Localhost (127.0.0.1)"
-                        BindMode.CUSTOM -> "Kustom (${config.customBindAddress})"
+                        BindMode.ALL_INTERFACES -> s.bindAll
+                        BindMode.WIFI_ONLY -> s.bindWifi
+                        BindMode.LOCALHOST -> s.bindLocalhost
+                        BindMode.CUSTOM -> "${s.bindCustom} (${config.customBindAddress})"
                     },
                     onClick = { dialog = ActiveDialog.BIND_MODE }
                 )
                 if (config.bindMode == BindMode.CUSTOM) {
                     SettingDivider()
                     ClickableSettingRow(
-                        title = "IP Bind Kustom",
+                        title = s.setCustomBindIp,
                         value = config.customBindAddress,
                         onClick = { dialog = ActiveDialog.CUSTOM_BIND_IP }
                     )
                 }
                 SettingDivider()
                 ClickableSettingRow(
-                    title = "Batas Koneksi Maksimal",
-                    value = "${config.maxConnections} koneksi bersamaan",
+                    title = s.setMaxConn,
+                    value = "${config.maxConnections} ${s.connSuffix}",
                     onClick = { dialog = ActiveDialog.MAX_CONNECTIONS }
                 )
                 SettingDivider()
                 ClickableSettingRow(
-                    title = "Timeout Koneksi",
-                    value = "${config.socketTimeoutSeconds} detik",
+                    title = s.setSocketTimeout,
+                    value = "${config.socketTimeoutSeconds} ${s.secSuffix}",
                     onClick = { dialog = ActiveDialog.SOCKET_TIMEOUT }
                 )
                 SettingDivider()
                 SwitchSettingRow(
-                    title = "HTTP Keep-Alive",
-                    subtitle = "Pertahankan koneksi TCP agar halaman & file lebih cepat dimuat",
+                    title = s.setKeepAlive,
+                    subtitle = s.setKeepAliveSub,
                     checked = config.keepAliveEnabled,
                     onCheckedChange = { v -> onUpdateConfig(false) { it.copy(keepAliveEnabled = v) } }
                 )
                 SettingDivider()
                 SwitchSettingRow(
-                    title = "WakeLock & Wi-Fi Lock",
-                    subtitle = "Jaga server tetap responsif meski layar HP dimatikan",
+                    title = s.setWakeLock,
+                    subtitle = s.setWakeLockSub,
                     checked = config.keepWakeLock,
                     onCheckedChange = { v -> onUpdateConfig(true) { it.copy(keepWakeLock = v) } }
                 )
                 SettingDivider()
                 SwitchSettingRow(
-                    title = "Jalankan Otomatis Saat HP Menyala",
-                    subtitle = "Auto-start server setelah perangkat selesai boot",
+                    title = s.setBootStart,
+                    subtitle = s.setBootStartSub,
                     checked = config.autoStartOnBoot,
                     onCheckedChange = { v -> onUpdateConfig(false) { it.copy(autoStartOnBoot = v) } }
                 )
                 SettingDivider()
                 SwitchSettingRow(
-                    title = "Jalankan Otomatis Saat Buka Aplikasi",
-                    subtitle = "Langsung aktifkan server begitu LiteServe dibuka",
+                    title = s.setLaunchStart,
+                    subtitle = s.setLaunchStartSub,
                     checked = config.autoStartOnAppLaunch,
                     onCheckedChange = { v -> onUpdateConfig(false) { it.copy(autoStartOnAppLaunch = v) } }
                 )
             }
         }
 
-        // 2. Folder & Routing
+        // 2. Root Folder & Routing
         item {
             SettingsSectionCard(
-                title = "Folder Root & Routing",
+                title = s.secStorage,
                 icon = Icons.Default.Folder,
                 initiallyExpanded = true
             ) {
                 ClickableSettingRow(
-                    title = "Mode Penyimpanan Root",
+                    title = s.setStorageMode,
                     value = when (config.storageMode) {
-                        StorageMode.APP_DEFAULT -> "Folder Bawaan Aplikasi (www)"
-                        StorageMode.SAF_TREE -> "Folder Pilihan HP (SAF)"
-                        StorageMode.DIRECT_PATH -> "Path Langsung (Direct Filesystem)"
+                        StorageMode.APP_DEFAULT -> s.storageAppDefault
+                        StorageMode.SAF_TREE -> s.storageSaf
+                        StorageMode.DIRECT_PATH -> s.storageDirect
                     },
-                    subtitle = "Aktif: $rootLabel",
+                    subtitle = "${s.activePrefix}: $rootLabel",
                     onClick = { dialog = ActiveDialog.STORAGE_MODE }
                 )
                 SettingDivider()
                 ClickableSettingRow(
-                    title = "Pilih Folder HP (SAF)",
-                    value = config.safDisplayName.ifBlank { "Ketuk untuk memilih folder..." },
-                    subtitle = "Aman untuk semua versi Android tanpa izin khusus",
+                    title = s.setPickSaf,
+                    value = config.safDisplayName.ifBlank { s.tapToPickFolder },
+                    subtitle = s.setPickSafSub,
                     onClick = onPickSafFolder
                 )
                 if (config.storageMode == StorageMode.DIRECT_PATH) {
                     SettingDivider()
                     ClickableSettingRow(
-                        title = "Path Direktori Langsung",
+                        title = s.setDirectPath,
                         value = config.directPath.ifBlank { "/storage/emulated/0/Download" },
                         onClick = { dialog = ActiveDialog.DIRECT_PATH }
                     )
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                         SettingDivider()
                         ClickableSettingRow(
-                            title = "Izin Akses Semua File",
-                            value = if (hasAllFilesPermission) "Sudah diizinkan" else "Belum diizinkan — ketuk untuk buka pengaturan",
-                            subtitle = "Diperlukan jika memakai mode Path Langsung di Android 11+",
+                            title = s.setAllFilesPerm,
+                            value = if (hasAllFilesPermission) s.permGranted else s.permNotGranted,
+                            subtitle = s.setAllFilesPermSub,
                             onClick = onRequestAllFilesAccess
                         )
                     }
                 }
                 SettingDivider()
                 ClickableSettingRow(
-                    title = "Daftar File Index",
-                    value = if (config.indexFiles.isEmpty()) "(Kosong — selalu tampilkan daftar file)" else config.indexFiles.joinToString(", "),
-                    subtitle = "Pisahkan dengan koma. Kosongkan jika ingin selalu menampilkan daftar berkas.",
+                    title = s.setIndexFiles,
+                    value = if (config.indexFiles.isEmpty()) s.indexEmptyLabel else config.indexFiles.joinToString(", "),
+                    subtitle = s.setIndexFilesSub,
                     onClick = { dialog = ActiveDialog.INDEX_FILES }
                 )
                 SettingDivider()
                 SwitchSettingRow(
-                    title = "Tampilkan Daftar Direktori",
-                    subtitle = "Tampilkan daftar berkas simpel di browser jika tidak ada file index",
+                    title = s.setDirListing,
+                    subtitle = s.setDirListingSub,
                     checked = config.directoryListingEnabled,
                     onCheckedChange = { v -> onUpdateConfig(false) { it.copy(directoryListingEnabled = v) } }
                 )
                 SettingDivider()
                 SwitchSettingRow(
-                    title = "Tampilkan File Tersembunyi",
-                    subtitle = "Izinkan akses ke berkas/folder berawalan titik (.env, .git, dll.)",
+                    title = s.setShowHidden,
+                    subtitle = s.setShowHiddenSub,
                     checked = config.showHiddenFiles,
                     onCheckedChange = { v -> onUpdateConfig(false) { it.copy(showHiddenFiles = v) } }
                 )
                 SettingDivider()
                 SwitchSettingRow(
-                    title = "Mode SPA Fallback (React / Vue / Angular)",
-                    subtitle = "Arahkan rute 404 ke file fallback agar client-side routing bekerja",
+                    title = s.setSpaFallback,
+                    subtitle = s.setSpaFallbackSub,
                     checked = config.spaFallbackEnabled,
                     onCheckedChange = { v -> onUpdateConfig(false) { it.copy(spaFallbackEnabled = v) } }
                 )
                 if (config.spaFallbackEnabled) {
                     SettingDivider()
                     ClickableSettingRow(
-                        title = "File Fallback SPA",
+                        title = s.setSpaFile,
                         value = config.spaFallbackFile,
                         onClick = { dialog = ActiveDialog.SPA_FALLBACK_FILE }
                     )
@@ -311,55 +341,71 @@ fun SettingsScreen(
             }
         }
 
-        // 3. Akses Tulis & Upload
+        // 3. File Operations & ZIP
         item {
             SettingsSectionCard(
-                title = "Akses Tulis & Upload",
+                title = s.secWriteOps,
                 icon = Icons.Default.CloudUpload,
                 initiallyExpanded = false
             ) {
                 SwitchSettingRow(
-                    title = "Mode Read-Only Paksa",
-                    subtitle = "Kunci cepat untuk mematikan semua upload, buat folder, dan hapus",
+                    title = s.setAllowZip,
+                    subtitle = s.setAllowZipSub,
+                    checked = config.allowZipDownload,
+                    onCheckedChange = { v -> onUpdateConfig(false) { it.copy(allowZipDownload = v) } }
+                )
+                if (config.allowZipDownload) {
+                    SettingDivider()
+                    ClickableSettingRow(
+                        title = s.setMaxZipMb,
+                        value = if (config.maxZipSizeMb <= 0) s.unlimited else "${config.maxZipSizeMb} MB",
+                        subtitle = s.setMaxZipMbSub,
+                        onClick = { dialog = ActiveDialog.MAX_ZIP_MB }
+                    )
+                }
+                SettingDivider()
+                SwitchSettingRow(
+                    title = s.setReadOnly,
+                    subtitle = s.setReadOnlySub,
                     checked = config.readOnlyMode,
                     onCheckedChange = { v -> onUpdateConfig(false) { it.copy(readOnlyMode = v) } }
                 )
                 SettingDivider()
                 SwitchSettingRow(
-                    title = "Izinkan Upload dari Browser",
-                    subtitle = "Tampilkan tombol Upload & dukungan drag-and-drop di browser",
+                    title = s.setAllowUpload,
+                    subtitle = s.setAllowUploadSub,
                     checked = config.allowUpload,
                     enabled = !config.readOnlyMode,
                     onCheckedChange = { v -> onUpdateConfig(false) { it.copy(allowUpload = v) } }
                 )
                 SettingDivider()
                 SwitchSettingRow(
-                    title = "Izinkan Buat Folder Baru",
-                    subtitle = "Tampilkan tombol + Folder di browser",
+                    title = s.setAllowMkdir,
+                    subtitle = s.setAllowMkdirSub,
                     checked = config.allowCreateFolder,
                     enabled = !config.readOnlyMode,
                     onCheckedChange = { v -> onUpdateConfig(false) { it.copy(allowCreateFolder = v) } }
                 )
                 SettingDivider()
                 SwitchSettingRow(
-                    title = "Izinkan Hapus Berkas",
-                    subtitle = "Tampilkan tombol hapus (×) pada tiap item di browser",
+                    title = s.setAllowDelete,
+                    subtitle = s.setAllowDeleteSub,
                     checked = config.allowDelete,
                     enabled = !config.readOnlyMode,
                     onCheckedChange = { v -> onUpdateConfig(false) { it.copy(allowDelete = v) } }
                 )
                 SettingDivider()
                 ClickableSettingRow(
-                    title = "Batas Ukuran Upload Maksimal",
-                    value = if (config.maxUploadSizeMb <= 0) "Tanpa batas" else "${config.maxUploadSizeMb} MB",
-                    subtitle = "Isi 0 untuk tanpa batas ukuran",
+                    title = s.setMaxUploadMb,
+                    value = if (config.maxUploadSizeMb <= 0) s.unlimited else "${config.maxUploadSizeMb} MB",
+                    subtitle = s.setMaxUploadMbSub,
                     enabled = !config.readOnlyMode,
                     onClick = { dialog = ActiveDialog.MAX_UPLOAD_MB }
                 )
                 SettingDivider()
                 SwitchSettingRow(
-                    title = "Timpa File Jika Nama Sama",
-                    subtitle = "Jika mati, file baru otomatis diberi akhiran (1), (2), dst.",
+                    title = s.setOverwriteUpload,
+                    subtitle = s.setOverwriteUploadSub,
                     checked = config.overwriteOnUpload,
                     enabled = !config.readOnlyMode,
                     onCheckedChange = { v -> onUpdateConfig(false) { it.copy(overwriteOnUpload = v) } }
@@ -367,242 +413,242 @@ fun SettingsScreen(
             }
         }
 
-        // 4. Keamanan & Kontrol Akses
+        // 4. Security & Access Control
         item {
             SettingsSectionCard(
-                title = "Keamanan & Kontrol Akses",
+                title = s.secSecurity,
                 icon = Icons.Default.Security,
                 initiallyExpanded = false
             ) {
                 SwitchSettingRow(
-                    title = "Autentikasi HTTP Basic Auth",
-                    subtitle = "Minta username & password sebelum browser bisa mengakses server",
+                    title = s.setBasicAuth,
+                    subtitle = s.setBasicAuthSub,
                     checked = config.basicAuthEnabled,
                     onCheckedChange = { v -> onUpdateConfig(false) { it.copy(basicAuthEnabled = v) } }
                 )
                 if (config.basicAuthEnabled) {
                     SettingDivider()
                     ClickableSettingRow(
-                        title = "Username",
+                        title = s.setUsername,
                         value = config.basicAuthUsername,
                         onClick = { dialog = ActiveDialog.BASIC_AUTH_USER }
                     )
                     SettingDivider()
                     ClickableSettingRow(
-                        title = "Password",
-                        value = if (config.basicAuthPassword.isEmpty()) "(Kosong — disarankan diisi)" else "••••••••",
+                        title = s.setPassword,
+                        value = if (config.basicAuthPassword.isEmpty()) s.passwordEmptyWarn else "••••••••",
                         onClick = { dialog = ActiveDialog.BASIC_AUTH_PASS }
                     )
                     SettingDivider()
                     ClickableSettingRow(
-                        title = "Realm Autentikasi",
+                        title = s.setRealm,
                         value = config.basicAuthRealm,
                         onClick = { dialog = ActiveDialog.BASIC_AUTH_REALM }
                     )
                 }
                 SettingDivider()
                 ClickableSettingRow(
-                    title = "Mode Filter IP",
+                    title = s.setIpFilterMode,
                     value = when (config.ipFilterMode) {
-                        IpFilterMode.ALLOW_ALL -> "Izinkan Semua IP"
-                        IpFilterMode.WHITELIST -> "Whitelist (Hanya IP di Daftar)"
-                        IpFilterMode.BLACKLIST -> "Blacklist (Blokir IP di Daftar)"
+                        IpFilterMode.ALLOW_ALL -> s.ipAllowAll
+                        IpFilterMode.WHITELIST -> s.ipWhitelist
+                        IpFilterMode.BLACKLIST -> s.ipBlacklist
                     },
                     onClick = { dialog = ActiveDialog.IP_FILTER_MODE }
                 )
                 if (config.ipFilterMode != IpFilterMode.ALLOW_ALL) {
                     SettingDivider()
                     ClickableSettingRow(
-                        title = "Daftar Aturan IP",
-                        value = if (config.ipFilterRules.isEmpty()) "Belum ada aturan" else config.ipFilterRules.joinToString(", "),
-                        subtitle = "Mendukung IP tunggal, wildcard (192.168.1.*), dan CIDR (192.168.1.0/24)",
+                        title = s.setIpRules,
+                        value = if (config.ipFilterRules.isEmpty()) s.noRulesYet else config.ipFilterRules.joinToString(", "),
+                        subtitle = s.setIpRulesSub,
                         onClick = { dialog = ActiveDialog.IP_FILTER_RULES }
                     )
                 }
                 SettingDivider()
                 SwitchSettingRow(
-                    title = "Header Keamanan Dasar",
-                    subtitle = "Tambahkan X-Content-Type-Options: nosniff dan Referrer-Policy",
+                    title = s.setSecurityHeaders,
+                    subtitle = s.setSecurityHeadersSub,
                     checked = config.securityHeadersEnabled,
                     onCheckedChange = { v -> onUpdateConfig(false) { it.copy(securityHeadersEnabled = v) } }
                 )
             }
         }
 
-        // 5. HTTP, Performa & Header
+        // 5. HTTP, Performance & Headers
         item {
             SettingsSectionCard(
-                title = "HTTP, Performa & Header",
+                title = s.secHttp,
                 icon = Icons.Default.Speed,
                 initiallyExpanded = false
             ) {
                 SwitchSettingRow(
-                    title = "Kompresi GZIP",
-                    subtitle = "Kompres otomatis HTML, CSS, JS, JSON, SVG, dan teks",
+                    title = s.setGzip,
+                    subtitle = s.setGzipSub,
                     checked = config.gzipEnabled,
                     onCheckedChange = { v -> onUpdateConfig(false) { it.copy(gzipEnabled = v) } }
                 )
                 SettingDivider()
                 SwitchSettingRow(
-                    title = "HTTP Range / Resume Download",
-                    subtitle = "Aktifkan streaming video/audio seek & resume unduhan (206 Partial)",
+                    title = s.setRange,
+                    subtitle = s.setRangeSub,
                     checked = config.rangeRequestsEnabled,
                     onCheckedChange = { v -> onUpdateConfig(false) { it.copy(rangeRequestsEnabled = v) } }
                 )
                 SettingDivider()
                 SwitchSettingRow(
-                    title = "ETag & Cache Validation (304)",
-                    subtitle = "Hemat bandwidth jika file belum berubah",
+                    title = s.setEtag,
+                    subtitle = s.setEtagSub,
                     checked = config.etagEnabled,
                     onCheckedChange = { v -> onUpdateConfig(false) { it.copy(etagEnabled = v) } }
                 )
                 SettingDivider()
                 ClickableSettingRow(
-                    title = "Header Cache-Control",
-                    value = config.cacheControlHeader.ifBlank { "(Tidak dikirim)" },
-                    subtitle = "Contoh: no-cache, no-store, public, max-age=3600",
+                    title = s.setCacheControl,
+                    value = config.cacheControlHeader.ifBlank { s.notSent },
+                    subtitle = s.setCacheControlSub,
                     onClick = { dialog = ActiveDialog.CACHE_CONTROL }
                 )
                 SettingDivider()
                 SwitchSettingRow(
-                    title = "Aktifkan CORS",
-                    subtitle = "Izinkan fetch/XHR lintas domain (berguna untuk pengembangan web)",
+                    title = s.setCors,
+                    subtitle = s.setCorsSub,
                     checked = config.corsEnabled,
                     onCheckedChange = { v -> onUpdateConfig(false) { it.copy(corsEnabled = v) } }
                 )
                 if (config.corsEnabled) {
                     SettingDivider()
                     ClickableSettingRow(
-                        title = "CORS Allow-Origin",
+                        title = s.setCorsOrigin,
                         value = config.corsAllowOrigin,
                         onClick = { dialog = ActiveDialog.CORS_ORIGIN }
                     )
                     SettingDivider()
                     ClickableSettingRow(
-                        title = "CORS Allow-Methods",
+                        title = s.setCorsMethods,
                         value = config.corsAllowMethods,
                         onClick = { dialog = ActiveDialog.CORS_METHODS }
                     )
                     SettingDivider()
                     ClickableSettingRow(
-                        title = "CORS Allow-Headers",
+                        title = s.setCorsHeaders,
                         value = config.corsAllowHeaders,
                         onClick = { dialog = ActiveDialog.CORS_HEADERS }
                     )
                 }
                 SettingDivider()
                 ClickableSettingRow(
-                    title = "Custom Response Headers",
-                    value = if (config.customHeaders.isEmpty()) "0 header kustom" else "${config.customHeaders.size} header aktif",
-                    subtitle = "Tambahkan header HTTP bebas ke setiap respons",
+                    title = s.setCustomHeaders,
+                    value = if (config.customHeaders.isEmpty()) s.customHeadersZero else "${config.customHeaders.size} ${s.customHeadersCountSuffix}",
+                    subtitle = s.setCustomHeadersSub,
                     onClick = { dialog = ActiveDialog.CUSTOM_HEADERS }
                 )
                 SettingDivider()
                 ClickableSettingRow(
-                    title = "Custom MIME Types",
-                    value = if (config.customMimeTypes.isEmpty()) "Bawaan lengkap (50+ ekstensi)" else "${config.customMimeTypes.size} override aktif",
-                    subtitle = "Atur tipe konten khusus untuk ekstensi tertentu",
+                    title = s.setCustomMime,
+                    value = if (config.customMimeTypes.isEmpty()) s.customMimeDefault else "${config.customMimeTypes.size} ${s.customMimeCountSuffix}",
+                    subtitle = s.setCustomMimeSub,
                     onClick = { dialog = ActiveDialog.CUSTOM_MIME_TYPES }
                 )
                 SettingDivider()
                 ClickableSettingRow(
-                    title = "Header Server",
-                    value = config.serverHeaderValue.ifBlank { "(Disembunyikan)" },
+                    title = s.setServerHeader,
+                    value = config.serverHeaderValue.ifBlank { s.hiddenLabel },
                     onClick = { dialog = ActiveDialog.SERVER_HEADER }
                 )
             }
         }
 
-        // 6. Tampilan Browser (Simpel)
+        // 6. Minimalist Browser UI
         item {
             SettingsSectionCard(
-                title = "Tampilan Browser (Simpel)",
+                title = s.secBrowserUi,
                 icon = Icons.Default.Language,
                 initiallyExpanded = false
             ) {
                 ClickableSettingRow(
-                    title = "Judul Halaman Browser",
+                    title = s.setBrowserTitle,
                     value = config.browserTitle,
                     onClick = { dialog = ActiveDialog.BROWSER_TITLE }
                 )
                 SettingDivider()
                 ClickableSettingRow(
-                    title = "Tema Tampilan Browser",
+                    title = s.setBrowserTheme,
                     value = when (config.browserTheme) {
-                        BrowserTheme.AUTO -> "Otomatis (Ikuti Browser/OS)"
-                        BrowserTheme.LIGHT -> "Terang (Light)"
-                        BrowserTheme.DARK -> "Gelap (Dark)"
+                        BrowserTheme.AUTO -> s.themeAuto
+                        BrowserTheme.LIGHT -> s.themeLight
+                        BrowserTheme.DARK -> s.themeDark
                     },
                     onClick = { dialog = ActiveDialog.BROWSER_THEME }
                 )
                 SettingDivider()
                 ClickableSettingRow(
-                    title = "Urutan Default Berkas",
+                    title = s.setBrowserSort,
                     value = when (config.browserSortBy) {
-                        BrowserSortBy.NAME_ASC -> "Nama (A – Z)"
-                        BrowserSortBy.NAME_DESC -> "Nama (Z – A)"
-                        BrowserSortBy.SIZE_DESC -> "Ukuran Terbesar"
-                        BrowserSortBy.MODIFIED_DESC -> "Terakhir Diubah"
+                        BrowserSortBy.NAME_ASC -> s.sortNameAsc
+                        BrowserSortBy.NAME_DESC -> s.sortNameDesc
+                        BrowserSortBy.SIZE_DESC -> s.sortSizeDesc
+                        BrowserSortBy.MODIFIED_DESC -> s.sortModDesc
                     },
                     onClick = { dialog = ActiveDialog.BROWSER_SORT }
                 )
                 SettingDivider()
                 SwitchSettingRow(
-                    title = "Kotak Filter Pencarian Cepat",
-                    subtitle = "Tampilkan kolom pencarian ringan di bagian atas daftar file",
+                    title = s.setBrowserSearch,
+                    subtitle = s.setBrowserSearchSub,
                     checked = config.browserShowSearch,
                     onCheckedChange = { v -> onUpdateConfig(false) { it.copy(browserShowSearch = v) } }
                 )
                 SettingDivider()
                 SwitchSettingRow(
-                    title = "Tampilkan Footer Minimalis",
-                    subtitle = "Tampilkan satu baris info server di bawah daftar file",
+                    title = s.setBrowserFooter,
+                    subtitle = s.setBrowserFooterSub,
                     checked = config.browserShowFooter,
                     onCheckedChange = { v -> onUpdateConfig(false) { it.copy(browserShowFooter = v) } }
                 )
             }
         }
 
-        // 7. Log & Pengelolaan Konfigurasi
+        // 7. Logs & Config Backup
         item {
             SettingsSectionCard(
-                title = "Log & Cadangan Konfigurasi",
+                title = s.secLogsBackup,
                 icon = Icons.Default.Backup,
                 initiallyExpanded = false
             ) {
                 SwitchSettingRow(
-                    title = "Catat Log Akses HTTP",
-                    subtitle = "Rekam setiap permintaan masuk di tab Log",
+                    title = s.setEnableLogs,
+                    subtitle = s.setEnableLogsSub,
                     checked = config.loggingEnabled,
                     onCheckedChange = { v -> onUpdateConfig(false) { it.copy(loggingEnabled = v) } }
                 )
                 SettingDivider()
                 ClickableSettingRow(
-                    title = "Batas Maksimal Baris Log",
-                    value = "${config.maxLogEntries} baris",
+                    title = s.setMaxLogEntries,
+                    value = "${config.maxLogEntries} ${s.entriesSuffix}",
                     onClick = { dialog = ActiveDialog.MAX_LOG_ENTRIES }
                 )
                 SettingDivider()
                 ClickableSettingRow(
-                    title = "Export Konfigurasi (Salin JSON)",
-                    value = "Salin seluruh pengaturan ke clipboard",
+                    title = s.setExportJson,
+                    value = s.setExportJsonSub,
                     onClick = {
                         val exported = onExportJson()
                         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                         cm.setPrimaryClip(ClipData.newPlainText("LiteServe Config", exported))
-                        Toast.makeText(context, "Konfigurasi JSON disalin ke clipboard", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, s.configCopied, Toast.LENGTH_SHORT).show()
                     }
                 )
                 SettingDivider()
                 ClickableSettingRow(
-                    title = "Import Konfigurasi (Tempel JSON)",
-                    value = "Muat ulang pengaturan dari JSON",
+                    title = s.setImportJson,
+                    value = s.setImportJsonSub,
                     onClick = { dialog = ActiveDialog.IMPORT_JSON }
                 )
                 SettingDivider()
                 ClickableSettingRow(
-                    title = "Reset ke Pengaturan Default",
-                    value = "Kembalikan semua pengaturan ke awal",
+                    title = s.setResetConfig,
+                    value = s.setResetConfigSub,
                     onClick = { dialog = ActiveDialog.RESET_CONFIRM }
                 )
             }
@@ -613,12 +659,27 @@ fun SettingsScreen(
 
     // Dialog Handlers
     when (dialog) {
+        ActiveDialog.APP_LANGUAGE -> SingleChoiceDialog(
+            title = s.setLanguage,
+            options = AppLanguage.entries.map { lang ->
+                val label = if (lang == AppLanguage.SYSTEM) {
+                    "${s.systemDefault} (${detectedLang.nativeName})"
+                } else {
+                    lang.nativeName
+                }
+                lang to label
+            },
+            selected = config.appLanguage,
+            onDismiss = { dialog = ActiveDialog.NONE },
+            onSelect = { lang -> onUpdateConfig(false) { it.copy(appLanguage = lang) } }
+        )
+
         ActiveDialog.PORT -> TextInputDialog(
-            title = "Port Server",
+            title = s.setPort,
             initialValue = config.port.toString(),
             label = "Port (1024 - 65535)",
             keyboardType = KeyboardType.Number,
-            helperText = "Android tidak mengizinkan port di bawah 1024 tanpa root.",
+            helperText = s.setPortHelper,
             onDismiss = { dialog = ActiveDialog.NONE },
             onConfirm = { raw ->
                 val p = raw.trim().toIntOrNull()
@@ -626,18 +687,18 @@ fun SettingsScreen(
                     onUpdateConfig(true) { it.copy(port = p) }
                     dialog = ActiveDialog.NONE
                 } else {
-                    Toast.makeText(context, "Port harus antara 1024 dan 65535", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, s.setPortInvalid, Toast.LENGTH_SHORT).show()
                 }
             }
         )
 
         ActiveDialog.BIND_MODE -> SingleChoiceDialog(
-            title = "Alamat Bind (Interface)",
+            title = s.setBindMode,
             options = listOf(
-                BindMode.ALL_INTERFACES to "Semua Jaringan (0.0.0.0)",
-                BindMode.WIFI_ONLY to "Hanya Wi-Fi / LAN",
-                BindMode.LOCALHOST to "Hanya Localhost (127.0.0.1)",
-                BindMode.CUSTOM to "Alamat IP Kustom"
+                BindMode.ALL_INTERFACES to s.bindAll,
+                BindMode.WIFI_ONLY to s.bindWifi,
+                BindMode.LOCALHOST to s.bindLocalhost,
+                BindMode.CUSTOM to s.bindCustom
             ),
             selected = config.bindMode,
             onDismiss = { dialog = ActiveDialog.NONE },
@@ -645,9 +706,9 @@ fun SettingsScreen(
         )
 
         ActiveDialog.CUSTOM_BIND_IP -> TextInputDialog(
-            title = "IP Bind Kustom",
+            title = s.setCustomBindIp,
             initialValue = config.customBindAddress,
-            label = "Alamat IPv4",
+            label = "IPv4",
             hint = "0.0.0.0",
             onDismiss = { dialog = ActiveDialog.NONE },
             onConfirm = { v ->
@@ -657,9 +718,9 @@ fun SettingsScreen(
         )
 
         ActiveDialog.MAX_CONNECTIONS -> TextInputDialog(
-            title = "Batas Koneksi Maksimal",
+            title = s.setMaxConn,
             initialValue = config.maxConnections.toString(),
-            label = "Jumlah koneksi (1 - 256)",
+            label = "1 - 256",
             keyboardType = KeyboardType.Number,
             onDismiss = { dialog = ActiveDialog.NONE },
             onConfirm = { raw ->
@@ -671,9 +732,9 @@ fun SettingsScreen(
         )
 
         ActiveDialog.SOCKET_TIMEOUT -> TextInputDialog(
-            title = "Timeout Koneksi",
+            title = s.setSocketTimeout,
             initialValue = config.socketTimeoutSeconds.toString(),
-            label = "Detik (5 - 300)",
+            label = "5 - 300",
             keyboardType = KeyboardType.Number,
             onDismiss = { dialog = ActiveDialog.NONE },
             onConfirm = { raw ->
@@ -685,11 +746,11 @@ fun SettingsScreen(
         )
 
         ActiveDialog.STORAGE_MODE -> SingleChoiceDialog(
-            title = "Mode Penyimpanan Root",
+            title = s.setStorageMode,
             options = listOf(
-                StorageMode.APP_DEFAULT to "Folder Bawaan Aplikasi (www)",
-                StorageMode.SAF_TREE to "Folder Pilihan HP (SAF)",
-                StorageMode.DIRECT_PATH to "Path Langsung (Direct Filesystem)"
+                StorageMode.APP_DEFAULT to s.storageAppDefault,
+                StorageMode.SAF_TREE to s.storageSaf,
+                StorageMode.DIRECT_PATH to s.storageDirect
             ),
             selected = config.storageMode,
             onDismiss = { dialog = ActiveDialog.NONE },
@@ -703,10 +764,10 @@ fun SettingsScreen(
         )
 
         ActiveDialog.DIRECT_PATH -> TextInputDialog(
-            title = "Path Direktori Langsung",
+            title = s.setDirectPath,
             initialValue = config.directPath.ifBlank { "/storage/emulated/0/Download" },
-            label = "Path absolut",
-            helperText = "Contoh: /storage/emulated/0/Download. Pastikan izin Akses Semua File aktif.",
+            label = "Path",
+            helperText = s.setDirectPathHelper,
             onDismiss = { dialog = ActiveDialog.NONE },
             onConfirm = { path ->
                 onUpdateConfig(true) { it.copy(directPath = path.trim(), storageMode = StorageMode.DIRECT_PATH) }
@@ -715,11 +776,11 @@ fun SettingsScreen(
         )
 
         ActiveDialog.INDEX_FILES -> TextInputDialog(
-            title = "Daftar File Index",
+            title = s.setIndexFiles,
             initialValue = config.indexFiles.joinToString(", "),
-            label = "Nama file (pisahkan koma)",
+            label = "index.html, index.htm",
             hint = "index.html, index.htm",
-            helperText = "Kosongkan agar folder selalu menampilkan tampilan daftar file simpel.",
+            helperText = s.setIndexFilesSub,
             onDismiss = { dialog = ActiveDialog.NONE },
             onConfirm = { raw ->
                 val list = raw.split(',').map { it.trim() }.filter { it.isNotEmpty() }
@@ -729,9 +790,9 @@ fun SettingsScreen(
         )
 
         ActiveDialog.SPA_FALLBACK_FILE -> TextInputDialog(
-            title = "File Fallback SPA",
+            title = s.setSpaFile,
             initialValue = config.spaFallbackFile,
-            label = "Path relatif dari root",
+            label = "index.html",
             hint = "index.html",
             onDismiss = { dialog = ActiveDialog.NONE },
             onConfirm = { v ->
@@ -740,10 +801,24 @@ fun SettingsScreen(
             }
         )
 
+        ActiveDialog.MAX_ZIP_MB -> TextInputDialog(
+            title = s.setMaxZipMb,
+            initialValue = config.maxZipSizeMb.toString(),
+            label = "MB (0 = ${s.unlimited})",
+            keyboardType = KeyboardType.Number,
+            onDismiss = { dialog = ActiveDialog.NONE },
+            onConfirm = { raw ->
+                raw.trim().toIntOrNull()?.let { n ->
+                    onUpdateConfig(false) { it.copy(maxZipSizeMb = n) }
+                }
+                dialog = ActiveDialog.NONE
+            }
+        )
+
         ActiveDialog.MAX_UPLOAD_MB -> TextInputDialog(
-            title = "Batas Ukuran Upload (MB)",
+            title = s.setMaxUploadMb,
             initialValue = config.maxUploadSizeMb.toString(),
-            label = "Megabyte (0 = tanpa batas)",
+            label = "MB (0 = ${s.unlimited})",
             keyboardType = KeyboardType.Number,
             onDismiss = { dialog = ActiveDialog.NONE },
             onConfirm = { raw ->
@@ -755,9 +830,9 @@ fun SettingsScreen(
         )
 
         ActiveDialog.BASIC_AUTH_USER -> TextInputDialog(
-            title = "Username Basic Auth",
+            title = s.setUsername,
             initialValue = config.basicAuthUsername,
-            label = "Username",
+            label = s.setUsername,
             onDismiss = { dialog = ActiveDialog.NONE },
             onConfirm = { v ->
                 onUpdateConfig(false) { it.copy(basicAuthUsername = v.trim()) }
@@ -766,9 +841,9 @@ fun SettingsScreen(
         )
 
         ActiveDialog.BASIC_AUTH_PASS -> TextInputDialog(
-            title = "Password Basic Auth",
+            title = s.setPassword,
             initialValue = config.basicAuthPassword,
-            label = "Password",
+            label = s.setPassword,
             isPassword = true,
             onDismiss = { dialog = ActiveDialog.NONE },
             onConfirm = { v ->
@@ -778,9 +853,9 @@ fun SettingsScreen(
         )
 
         ActiveDialog.BASIC_AUTH_REALM -> TextInputDialog(
-            title = "Realm Basic Auth",
+            title = s.setRealm,
             initialValue = config.basicAuthRealm,
-            label = "Realm",
+            label = s.setRealm,
             onDismiss = { dialog = ActiveDialog.NONE },
             onConfirm = { v ->
                 onUpdateConfig(false) { it.copy(basicAuthRealm = v.trim()) }
@@ -789,11 +864,11 @@ fun SettingsScreen(
         )
 
         ActiveDialog.IP_FILTER_MODE -> SingleChoiceDialog(
-            title = "Mode Filter IP",
+            title = s.setIpFilterMode,
             options = listOf(
-                IpFilterMode.ALLOW_ALL to "Izinkan Semua IP",
-                IpFilterMode.WHITELIST to "Whitelist (Hanya IP Terdaftar)",
-                IpFilterMode.BLACKLIST to "Blacklist (Blokir IP Terdaftar)"
+                IpFilterMode.ALLOW_ALL to s.ipAllowAll,
+                IpFilterMode.WHITELIST to s.ipWhitelist,
+                IpFilterMode.BLACKLIST to s.ipBlacklist
             ),
             selected = config.ipFilterMode,
             onDismiss = { dialog = ActiveDialog.NONE },
@@ -801,8 +876,8 @@ fun SettingsScreen(
         )
 
         ActiveDialog.IP_FILTER_RULES -> StringListEditorDialog(
-            title = "Daftar Aturan IP",
-            helperText = "Masukkan IP tunggal (192.168.1.5), wildcard (192.168.1.*), atau CIDR (192.168.1.0/24).",
+            title = s.setIpRules,
+            helperText = s.setIpRulesSub,
             placeholder = "192.168.1.*",
             items = config.ipFilterRules,
             onDismiss = { dialog = ActiveDialog.NONE },
@@ -813,11 +888,11 @@ fun SettingsScreen(
         )
 
         ActiveDialog.CACHE_CONTROL -> TextInputDialog(
-            title = "Header Cache-Control",
+            title = s.setCacheControl,
             initialValue = config.cacheControlHeader,
-            label = "Nilai Cache-Control",
+            label = "Cache-Control",
             hint = "no-cache",
-            helperText = "Contoh umum: no-cache, no-store, public, max-age=3600, public, max-age=86400",
+            helperText = s.setCacheControlSub,
             onDismiss = { dialog = ActiveDialog.NONE },
             onConfirm = { v ->
                 onUpdateConfig(false) { it.copy(cacheControlHeader = v.trim()) }
@@ -826,9 +901,9 @@ fun SettingsScreen(
         )
 
         ActiveDialog.CORS_ORIGIN -> TextInputDialog(
-            title = "CORS Allow-Origin",
+            title = s.setCorsOrigin,
             initialValue = config.corsAllowOrigin,
-            label = "Origin (* atau https://domain.com)",
+            label = "Origin",
             onDismiss = { dialog = ActiveDialog.NONE },
             onConfirm = { v ->
                 onUpdateConfig(false) { it.copy(corsAllowOrigin = v.trim().ifEmpty { "*" }) }
@@ -837,7 +912,7 @@ fun SettingsScreen(
         )
 
         ActiveDialog.CORS_METHODS -> TextInputDialog(
-            title = "CORS Allow-Methods",
+            title = s.setCorsMethods,
             initialValue = config.corsAllowMethods,
             label = "Methods",
             onDismiss = { dialog = ActiveDialog.NONE },
@@ -848,7 +923,7 @@ fun SettingsScreen(
         )
 
         ActiveDialog.CORS_HEADERS -> TextInputDialog(
-            title = "CORS Allow-Headers",
+            title = s.setCorsHeaders,
             initialValue = config.corsAllowHeaders,
             label = "Headers",
             onDismiss = { dialog = ActiveDialog.NONE },
@@ -859,10 +934,10 @@ fun SettingsScreen(
         )
 
         ActiveDialog.CUSTOM_HEADERS -> KeyValueMapEditorDialog(
-            title = "Custom HTTP Headers",
-            keyLabel = "Nama Header (mis. X-Custom-App)",
-            valueLabel = "Nilai Header",
-            helperText = "Header ini akan dikirim di setiap respons HTTP server.",
+            title = s.setCustomHeaders,
+            keyLabel = s.headerNameLabel,
+            valueLabel = s.headerValueLabel,
+            helperText = s.setCustomHeadersSub,
             entries = config.customHeaders,
             onDismiss = { dialog = ActiveDialog.NONE },
             onSave = { map ->
@@ -872,10 +947,10 @@ fun SettingsScreen(
         )
 
         ActiveDialog.CUSTOM_MIME_TYPES -> KeyValueMapEditorDialog(
-            title = "Custom MIME Types",
-            keyLabel = "Ekstensi (mis. apk atau .dat)",
-            valueLabel = "MIME Type (mis. application/octet-stream)",
-            helperText = "Override atau tambahkan MIME type untuk ekstensi berkas tertentu.",
+            title = s.setCustomMime,
+            keyLabel = s.extLabel,
+            valueLabel = s.mimeLabel,
+            helperText = s.setCustomMimeSub,
             entries = config.customMimeTypes,
             onDismiss = { dialog = ActiveDialog.NONE },
             onSave = { map ->
@@ -885,10 +960,9 @@ fun SettingsScreen(
         )
 
         ActiveDialog.SERVER_HEADER -> TextInputDialog(
-            title = "Header Server",
+            title = s.setServerHeader,
             initialValue = config.serverHeaderValue,
-            label = "Nilai header Server",
-            helperText = "Kosongkan untuk menyembunyikan header Server.",
+            label = "Server",
             onDismiss = { dialog = ActiveDialog.NONE },
             onConfirm = { v ->
                 onUpdateConfig(false) { it.copy(serverHeaderValue = v.trim()) }
@@ -897,9 +971,9 @@ fun SettingsScreen(
         )
 
         ActiveDialog.BROWSER_TITLE -> TextInputDialog(
-            title = "Judul Halaman Browser",
+            title = s.setBrowserTitle,
             initialValue = config.browserTitle,
-            label = "Judul",
+            label = s.setBrowserTitle,
             onDismiss = { dialog = ActiveDialog.NONE },
             onConfirm = { v ->
                 onUpdateConfig(false) { it.copy(browserTitle = v.trim()) }
@@ -908,11 +982,11 @@ fun SettingsScreen(
         )
 
         ActiveDialog.BROWSER_THEME -> SingleChoiceDialog(
-            title = "Tema Tampilan Browser",
+            title = s.setBrowserTheme,
             options = listOf(
-                BrowserTheme.AUTO to "Otomatis (Ikuti Sistem)",
-                BrowserTheme.LIGHT to "Terang (Light)",
-                BrowserTheme.DARK to "Gelap (Dark)"
+                BrowserTheme.AUTO to s.themeAuto,
+                BrowserTheme.LIGHT to s.themeLight,
+                BrowserTheme.DARK to s.themeDark
             ),
             selected = config.browserTheme,
             onDismiss = { dialog = ActiveDialog.NONE },
@@ -920,22 +994,22 @@ fun SettingsScreen(
         )
 
         ActiveDialog.BROWSER_SORT -> SingleChoiceDialog(
-            title = "Urutan Default Berkas",
+            title = s.setBrowserSort,
             options = listOf(
-                BrowserSortBy.NAME_ASC to "Nama (A – Z)",
-                BrowserSortBy.NAME_DESC to "Nama (Z – A)",
-                BrowserSortBy.SIZE_DESC to "Ukuran Terbesar",
-                BrowserSortBy.MODIFIED_DESC to "Terakhir Diubah"
+                BrowserSortBy.NAME_ASC to s.sortNameAsc,
+                BrowserSortBy.NAME_DESC to s.sortNameDesc,
+                BrowserSortBy.SIZE_DESC to s.sortSizeDesc,
+                BrowserSortBy.MODIFIED_DESC to s.sortModDesc
             ),
             selected = config.browserSortBy,
             onDismiss = { dialog = ActiveDialog.NONE },
-            onSelect = { s -> onUpdateConfig(false) { it.copy(browserSortBy = s) } }
+            onSelect = { sort -> onUpdateConfig(false) { it.copy(browserSortBy = sort) } }
         )
 
         ActiveDialog.MAX_LOG_ENTRIES -> TextInputDialog(
-            title = "Batas Maksimal Baris Log",
+            title = s.setMaxLogEntries,
             initialValue = config.maxLogEntries.toString(),
-            label = "Jumlah baris (50 - 5000)",
+            label = "50 - 5000",
             keyboardType = KeyboardType.Number,
             onDismiss = { dialog = ActiveDialog.NONE },
             onConfirm = { raw ->
@@ -947,35 +1021,35 @@ fun SettingsScreen(
         )
 
         ActiveDialog.IMPORT_JSON -> TextInputDialog(
-            title = "Import Konfigurasi JSON",
+            title = s.setImportJson,
             initialValue = "",
-            label = "Tempel JSON di sini",
+            label = s.pasteJsonLabel,
             singleLine = false,
             onDismiss = { dialog = ActiveDialog.NONE },
             onConfirm = { raw ->
                 val res = onImportJson(raw)
                 if (res.isSuccess) {
-                    Toast.makeText(context, "Konfigurasi berhasil diimpor", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, s.configImported, Toast.LENGTH_SHORT).show()
                     dialog = ActiveDialog.NONE
                 } else {
-                    Toast.makeText(context, "JSON tidak valid: ${res.exceptionOrNull()?.message}", Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, "${s.invalidJsonPrefix}: ${res.exceptionOrNull()?.message}", Toast.LENGTH_LONG).show()
                 }
             }
         )
 
         ActiveDialog.RESET_CONFIRM -> AlertDialog(
             onDismissRequest = { dialog = ActiveDialog.NONE },
-            title = { Text("Reset Pengaturan?") },
-            text = { Text("Semua pengaturan server akan dikembalikan ke nilai bawaan.") },
+            title = { Text(s.resetConfirmTitle) },
+            text = { Text(s.resetConfirmBody) },
             confirmButton = {
                 TextButton(onClick = {
                     onResetConfig()
-                    Toast.makeText(context, "Pengaturan direset", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, s.configResetDone, Toast.LENGTH_SHORT).show()
                     dialog = ActiveDialog.NONE
-                }) { Text("Reset") }
+                }) { Text(s.reset) }
             },
             dismissButton = {
-                TextButton(onClick = { dialog = ActiveDialog.NONE }) { Text("Batal") }
+                TextButton(onClick = { dialog = ActiveDialog.NONE }) { Text(s.cancel) }
             }
         )
 

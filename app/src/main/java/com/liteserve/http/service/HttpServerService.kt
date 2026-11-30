@@ -16,6 +16,8 @@ import androidx.core.app.NotificationCompat
 import com.liteserve.http.LiteServeApp
 import com.liteserve.http.MainActivity
 import com.liteserve.http.data.ServerRuntimeStore
+import com.liteserve.http.i18n.AppStrings
+import com.liteserve.http.i18n.StringsRegistry
 import com.liteserve.http.model.AccessLogEntry
 import com.liteserve.http.server.HttpServerEngine
 import com.liteserve.http.server.ServerEventListener
@@ -62,15 +64,20 @@ class HttpServerService : Service() {
         super.onDestroy()
     }
 
+    private fun currentStrings(): AppStrings {
+        val cfg = LiteServeApp.instance.configRepository.config.value
+        return StringsRegistry.resolve(cfg.appLanguage)
+    }
+
     private fun startServerInternal() {
         val repo = LiteServeApp.instance.configRepository
         val cfg = repo.config.value.sanitized()
+        val strings = StringsRegistry.resolve(cfg.appLanguage)
         val bindHost = NetworkUtils.resolveBindHost(cfg)
         val fileSystem = repo.createActiveFileSystem(cfg)
-        val rootLabel = repo.activeRootLabel(cfg)
+        val rootLabel = repo.activeRootLabel(cfg, strings)
 
-        // Start foreground immediately to satisfy Android 8+ 5-second rule
-        val initialNotif = buildNotification("Memulai server di port ${cfg.port}...")
+        val initialNotif = buildNotification("${strings.notifStartingOnPort} ${cfg.port}...", strings)
         startForegroundCompat(initialNotif)
 
         val newEngine = HttpServerEngine(
@@ -107,9 +114,9 @@ class HttpServerService : Service() {
             ServerRuntimeStore.markStarted(bindHost, newEngine.boundPort, rootLabel)
             val primaryUrl = NetworkUtils.buildAccessUrls(cfg, bindHost, newEngine.boundPort)
                 .firstOrNull()?.second ?: "http://$bindHost:${newEngine.boundPort}"
-            updateNotification("Aktif • $primaryUrl")
+            updateNotification("${strings.notifActivePrefix} • $primaryUrl", strings)
         } catch (e: Exception) {
-            val reason = e.message ?: "Gagal menjalankan server pada $bindHost:${cfg.port}"
+            val reason = e.message ?: "Failed to start server on $bindHost:${cfg.port}"
             ServerRuntimeStore.markStopped(reason)
             releaseLocks()
             stopForeground(STOP_FOREGROUND_REMOVE)
@@ -172,12 +179,12 @@ class HttpServerService : Service() {
         }
     }
 
-    private fun updateNotification(text: String) {
+    private fun updateNotification(text: String, strings: AppStrings) {
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        nm.notify(NOTIFICATION_ID, buildNotification(text))
+        nm.notify(NOTIFICATION_ID, buildNotification(text, strings))
     }
 
-    private fun buildNotification(contentText: String): Notification {
+    private fun buildNotification(contentText: String, strings: AppStrings): Notification {
         val openIntent = PendingIntent.getActivity(
             this,
             0,
@@ -201,20 +208,21 @@ class HttpServerService : Service() {
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setContentIntent(openIntent)
-            .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Berhenti", stopIntent)
+            .addAction(android.R.drawable.ic_menu_close_clear_cancel, strings.notifStopAction, stopIntent)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .build()
     }
 
     private fun ensureNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val s = currentStrings()
             val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                "Status HTTP Server",
+                s.notifChannelName,
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
-                description = "Menampilkan status aktif LiteServe HTTP Server"
+                description = s.notifChannelDesc
                 setShowBadge(false)
             }
             nm.createNotificationChannel(channel)

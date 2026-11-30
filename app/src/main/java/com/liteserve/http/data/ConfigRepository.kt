@@ -2,6 +2,8 @@ package com.liteserve.http.data
 
 import android.content.Context
 import android.net.Uri
+import com.liteserve.http.i18n.AppStrings
+import com.liteserve.http.i18n.StringsRegistry
 import com.liteserve.http.model.ServerConfig
 import com.liteserve.http.model.StorageMode
 import com.liteserve.http.storage.LocalFileSystem
@@ -35,13 +37,14 @@ class ConfigRepository(private val context: Context) {
                 if (!readme.exists()) {
                     readme.writeText(
                         """
-                        Selamat datang di LiteServe HTTP Server!
+                        Welcome to LiteServe HTTP Server!
 
-                        Ini adalah folder bawaan server.
-                        Anda dapat:
-                        1. Mengganti folder root ke folder HP mana pun lewat menu Pengaturan atau Berkas.
-                        2. Mengaktifkan fitur Upload / Buat Folder / Hapus di Pengaturan jika ingin mengelola file dari browser.
-                        3. Membuat file index.html untuk menayangkan situs web statis.
+                        This is the built-in default root folder.
+                        You can:
+                        1. Pick any folder on your device from Settings or the Files tab.
+                        2. Select files/folders in the browser and download them together as a ZIP archive.
+                        3. Enable Upload, Create Folder, or Delete in Settings for browser file management.
+                        4. Create an index.html file to host a static website.
                         """.trimIndent() + "\n"
                     )
                 }
@@ -100,10 +103,13 @@ class ConfigRepository(private val context: Context) {
         }
     }
 
-    fun activeRootLabel(cfg: ServerConfig = _config.value): String {
+    fun activeRootLabel(
+        cfg: ServerConfig = _config.value,
+        strings: AppStrings = StringsRegistry.resolve(cfg.appLanguage)
+    ): String {
         return when (cfg.storageMode) {
-            StorageMode.APP_DEFAULT -> "Folder Bawaan (www)"
-            StorageMode.SAF_TREE -> cfg.safDisplayName.ifBlank { "Folder SAF" }
+            StorageMode.APP_DEFAULT -> strings.storageAppDefault
+            StorageMode.SAF_TREE -> cfg.safDisplayName.ifBlank { strings.storageSaf }
             StorageMode.DIRECT_PATH -> cfg.directPath.ifBlank { defaultRootDir.absolutePath }
         }
     }

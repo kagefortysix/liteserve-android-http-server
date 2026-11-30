@@ -78,7 +78,7 @@ object MultipartParser {
 
             if (filename != null) {
                 val target = openTarget(filename)
-                    ?: throw IOException("Gagal membuka file tujuan untuk $filename")
+                    ?: throw IOException("Failed to open destination file for $filename")
                 val (savedName, outStream) = target
                 var fileBytes = 0L
                 try {
@@ -86,7 +86,7 @@ object MultipartParser {
                         fileBytes = reader.copyUntilDelimiter(bodyDelimiter, out) { chunkBytes ->
                             totalWritten += chunkBytes
                             if (totalWritten > maxTotalBytes) {
-                                throw PayloadTooLargeException("Ukuran upload melebihi batas maksimal")
+                                throw PayloadTooLargeException("Upload size exceeds maximum limit")
                             }
                         }
                     }
@@ -241,7 +241,7 @@ object MultipartParser {
                 }
                 val available = limit - pos
                 if (available <= 0) {
-                    throw IOException("Multipart stream berakhir sebelum boundary penutup")
+                    throw IOException("Multipart stream ended before closing boundary")
                 }
 
                 val matchIdx = indexOf(buf, pos, limit, delimiter)
@@ -257,7 +257,7 @@ object MultipartParser {
                 }
 
                 if (eof) {
-                    throw IOException("Boundary penutup multipart tidak ditemukan")
+                    throw IOException("Closing multipart boundary not found")
                 }
 
                 // Safe to flush everything except the last (dLen - 1) bytes
@@ -270,7 +270,7 @@ object MultipartParser {
                 } else {
                     // Fill more bytes
                     if (!fill(dLen + 1) && eof) {
-                        throw IOException("Boundary penutup multipart tidak ditemukan")
+                        throw IOException("Closing multipart boundary not found")
                     }
                 }
             }

@@ -1,5 +1,7 @@
 package com.liteserve.http.server
 
+import com.liteserve.http.i18n.AppStrings
+import com.liteserve.http.i18n.StringsRegistry
 import com.liteserve.http.model.AccessLogEntry
 import com.liteserve.http.model.ServerConfig
 import com.liteserve.http.storage.PathUtils
@@ -124,7 +126,6 @@ class HttpServerEngine(
 
             val permits = connectionPermits
             if (permits != null && !permits.tryAcquire()) {
-                // Max connections reached -> fast 503
                 runCatching {
                     client.soTimeout = 3000
                     val out = client.getOutputStream()
@@ -168,6 +169,7 @@ class HttpServerEngine(
         var requestsOnSocket = 0
         while (running.get() && !socket.isClosed) {
             val cfg = configProvider()
+            val strings = StringsRegistry.resolve(cfg.appLanguage)
             socket.soTimeout = cfg.socketTimeoutSeconds.coerceIn(5, 300) * 1000
 
             val requestLine = try {
@@ -184,7 +186,7 @@ class HttpServerEngine(
 
             val tokens = requestLine.split(' ')
             if (tokens.size < 2) {
-                writeError(output, 400, "Bad Request", "Permintaan HTTP tidak valid.", cfg, keepAlive = false)
+                writeError(output, 400, "Bad Request", strings.errBadRequest, cfg, strings, keepAlive = false)
                 logRequest(cfg, startedAt, clientIp, "?", requestLine, 400, 0, "", "Malformed")
                 break
             }
@@ -223,7 +225,7 @@ class HttpServerEngine(
             totalRequests.incrementAndGet()
 
             if (malformedHeader) {
-                writeError(output, 400, "Bad Request", "Header HTTP terlalu besar atau rusak.", cfg, keepAlive = false)
+                writeError(output, 400, "Bad Request", strings.errHeaderTooLarge, cfg, strings, keepAlive = false)
                 break
             }
 
@@ -236,7 +238,8 @@ class HttpServerEngine(
             val userAgent = headers["user-agent"].orEmpty()
             val (rawPathPart, rawQueryPart) = splitTarget(rawTarget)
             val decodedPath = decodeUrlPath(rawPathPart)
-            val queryParams = parseQuery(rawQueryPart)
+            val queryMulti = parseParamsMulti(rawQueryPart)
+            val queryParams = queryMulti.mapValues { it.value.firstOrNull().orEmpty() }
 
             var shouldKeepAlive = wantKeepAlive
             val outcome = try {
@@ -245,19 +248,21 @@ class HttpServerEngine(
                     rawPath = rawPathPart,
                     decodedPath = decodedPath,
                     queryParams = queryParams,
+                    queryMulti = queryMulti,
                     headers = headers,
                     input = input,
                     output = output,
                     clientIp = clientIp,
                     cfg = cfg,
+                    strings = strings,
                     keepAlive = wantKeepAlive
                 )
             } catch (e: PayloadTooLargeException) {
                 shouldKeepAlive = false
                 val sent = writeError(
                     output, 413, "Payload Too Large",
-                    "Ukuran berkas melebihi batas (${cfg.maxUploadSizeMb} MB).",
-                    cfg, keepAlive = false
+                    "${strings.errPayloadTooLarge} (${cfg.maxUploadSizeMb} MB)",
+                    cfg, strings, keepAlive = false
                 )
                 RequestOutcome(413, sent, e.message.orEmpty())
             } catch (e: IOException) {
@@ -266,7 +271,7 @@ class HttpServerEngine(
             } catch (e: Exception) {
                 shouldKeepAlive = false
                 val sent = runCatching {
-                    writeError(output, 500, "Internal Server Error", "Terjadi kesalahan di server.", cfg, keepAlive = false)
+                    writeError(output, 500, "Internal Server Error", strings.errInternal, cfg, strings, keepAlive = false)
                 }.getOrDefault(0L)
                 RequestOutcome(500, sent, e.message ?: "Internal error")
             }
@@ -301,16 +306,18 @@ class HttpServerEngine(
         rawPath: String,
         decodedPath: String?,
         queryParams: Map<String, String>,
+        queryMulti: Map<String, List<String>>,
         headers: Map<String, String>,
         input: InputStream,
         output: OutputStream,
         clientIp: String,
         cfg: ServerConfig,
+        strings: AppStrings,
         keepAlive: Boolean
     ): RequestOutcome {
         // 1. IP Filter
         if (!IpFilter.isAllowed(clientIp, cfg.ipFilterMode, cfg.ipFilterRules)) {
-            val sent = writeError(output, 403, "Forbidden", "Akses dari IP Anda ($clientIp) diblokir.", cfg, keepAlive = false)
+            val sent = writeError(output, 403, "Forbidden", "${strings.errIpBlocked} ($clientIp)", cfg, strings, keepAlive = false)
             return RequestOutcome(403, sent, "IP blocked", forceClose = true)
         }
 
@@ -337,8 +344,8 @@ class HttpServerEngine(
                 val extra = mapOf("WWW-Authenticate" to "Basic realm=\"$safeRealm\", charset=\"UTF-8\"")
                 val sent = writeError(
                     output, 401, "Unauthorized",
-                    "Autentikasi diperlukan untuk mengakses server ini.",
-                    cfg, keepAlive = keepAlive, extraHeaders = extra
+                    strings.errAuthRequired,
+                    cfg, strings, keepAlive = keepAlive, extraHeaders = extra
                 )
                 return RequestOutcome(401, sent, "Auth required")
             }
@@ -346,31 +353,36 @@ class HttpServerEngine(
 
         // 4. Path Normalization & Traversal Protection
         if (decodedPath == null) {
-            val sent = writeError(output, 400, "Bad Request", "URL tidak valid.", cfg, keepAlive = false)
+            val sent = writeError(output, 400, "Bad Request", strings.errBadUrl, cfg, strings, keepAlive = false)
             return RequestOutcome(400, sent, "Bad URL", forceClose = true)
         }
         val relativePath = PathUtils.normalizeRelativePath(decodedPath)
         if (relativePath == null) {
-            val sent = writeError(output, 403, "Forbidden", "Akses path tidak diizinkan.", cfg, keepAlive = false)
+            val sent = writeError(output, 403, "Forbidden", strings.errPathForbidden, cfg, strings, keepAlive = false)
             return RequestOutcome(403, sent, "Path traversal blocked", forceClose = true)
         }
 
-        // Block dotfiles if hidden files disabled
         if (!cfg.showHiddenFiles && hasHiddenSegment(relativePath)) {
-            val sent = writeError(output, 404, "Not Found", "Berkas tidak ditemukan.", cfg, keepAlive = keepAlive)
+            val sent = writeError(output, 404, "Not Found", strings.errNotFound, cfg, strings, keepAlive = keepAlive)
             return RequestOutcome(404, sent, "Hidden file blocked")
         }
 
-        // 5. Handle write methods (POST / DELETE)
+        // 5. Handle write methods & ZIP action
         when (method) {
-            "POST" -> return handlePost(relativePath, queryParams, headers, input, output, cfg, keepAlive)
+            "POST" -> return handlePost(relativePath, queryParams, queryMulti, headers, input, output, cfg, strings, keepAlive)
             "DELETE" -> return handleDelete(relativePath, output, cfg, keepAlive)
-            "GET", "HEAD" -> Unit
+            "GET" -> {
+                if (queryParams["action"]?.equals("zip", ignoreCase = true) == true) {
+                    val items = queryMulti["item"].orEmpty()
+                    return handleZipDownload(relativePath, items, output, cfg, strings, keepAlive)
+                }
+            }
+            "HEAD" -> Unit
             else -> {
                 val sent = writeError(
                     output, 405, "Method Not Allowed",
-                    "Metode $method tidak didukung.",
-                    cfg, keepAlive = keepAlive,
+                    "${strings.errMethodNotAllowed} ($method)",
+                    cfg, strings, keepAlive = keepAlive,
                     extraHeaders = mapOf("Allow" to "GET, HEAD, POST, DELETE, OPTIONS")
                 )
                 return RequestOutcome(405, sent)
@@ -382,20 +394,18 @@ class HttpServerEngine(
         // 6. Resolve resource
         val target = fileSystem.resolve(relativePath)
         if (target == null || !target.exists) {
-            // SPA Fallback?
             if (cfg.spaFallbackEnabled && relativePath.isNotEmpty() && !rawPath.endsWith("/")) {
                 val fallbackPath = PathUtils.normalizeRelativePath(cfg.spaFallbackFile)
                 val fallbackFile = fallbackPath?.let { fileSystem.resolve(it) }
                 if (fallbackFile != null && fallbackFile.exists && !fallbackFile.isDirectory) {
-                    return serveFile(fallbackFile, headers, output, cfg, isHead, keepAlive, note = "SPA fallback")
+                    return serveFile(fallbackFile, headers, output, cfg, strings, isHead, keepAlive, note = "SPA fallback")
                 }
             }
-            val sent = writeError(output, 404, "Not Found", "Berkas atau folder tidak ditemukan.", cfg, keepAlive = keepAlive)
+            val sent = writeError(output, 404, "Not Found", strings.errNotFound, cfg, strings, keepAlive = keepAlive)
             return RequestOutcome(404, sent)
         }
 
         if (target.isDirectory) {
-            // Redirect /dir -> /dir/ so relative links inside work cleanly
             if (relativePath.isNotEmpty() && !rawPath.endsWith("/")) {
                 val location = "$rawPath/"
                 writeResponseHeaders(
@@ -406,18 +416,16 @@ class HttpServerEngine(
                 return RequestOutcome(301, 0L, "Redirect slash")
             }
 
-            // Try index files first
             for (indexName in cfg.indexFiles) {
                 val childRel = if (relativePath.isEmpty()) indexName else "$relativePath/$indexName"
                 val indexFile = fileSystem.resolve(childRel)
                 if (indexFile != null && indexFile.exists && !indexFile.isDirectory) {
-                    return serveFile(indexFile, headers, output, cfg, isHead, keepAlive)
+                    return serveFile(indexFile, headers, output, cfg, strings, isHead, keepAlive)
                 }
             }
 
-            // Directory Listing
             if (!cfg.directoryListingEnabled) {
-                val sent = writeError(output, 403, "Forbidden", "Daftar direktori dinonaktifkan.", cfg, keepAlive = keepAlive)
+                val sent = writeError(output, 403, "Forbidden", strings.errListingDisabled, cfg, strings, keepAlive = keepAlive)
                 return RequestOutcome(403, sent, "Listing disabled")
             }
 
@@ -425,7 +433,7 @@ class HttpServerEngine(
                 .filter { cfg.showHiddenFiles || !it.name.startsWith(".") }
                 .map { it.toItem() }
 
-            val html = BrowserHtmlRenderer.renderDirectory(relativePath, children, cfg)
+            val html = BrowserHtmlRenderer.renderDirectory(relativePath, children, cfg, strings)
             val htmlBytes = html.toByteArray(StandardCharsets.UTF_8)
             val sent = writeBytesResponse(
                 output = output,
@@ -443,40 +451,55 @@ class HttpServerEngine(
             return RequestOutcome(200, sent)
         }
 
-        return serveFile(target, headers, output, cfg, isHead, keepAlive)
+        return serveFile(target, headers, output, cfg, strings, isHead, keepAlive)
     }
 
     private fun handlePost(
         relativePath: String,
         queryParams: Map<String, String>,
+        queryMulti: Map<String, List<String>>,
         headers: Map<String, String>,
         input: InputStream,
         output: OutputStream,
         cfg: ServerConfig,
+        strings: AppStrings,
         keepAlive: Boolean
     ): RequestOutcome {
         val action = queryParams["action"]?.lowercase(Locale.US).orEmpty()
         val contentLength = headers["content-length"]?.toLongOrNull() ?: 0L
 
         when (action) {
+            "zip" -> {
+                val bodyItems = if (contentLength in 1..(1024 * 1024)) {
+                    val rawBody = readFixedBody(input, contentLength.toInt())
+                    bytesReceived.addAndGet(rawBody.size.toLong())
+                    parseParamsMulti(String(rawBody, StandardCharsets.UTF_8))["item"].orEmpty()
+                } else {
+                    drainRequestBody(input, contentLength)
+                    emptyList()
+                }
+                val selectedNames = (bodyItems + queryMulti["item"].orEmpty()).distinct()
+                return handleZipDownload(relativePath, selectedNames, output, cfg, strings, keepAlive)
+            }
+
             "mkdir" -> {
                 drainRequestBody(input, contentLength)
                 if (!cfg.effectiveAllowCreateFolder) {
-                    val sent = writePlainResponse(output, 403, "Forbidden", "Pembuatan folder dinonaktifkan.", cfg, keepAlive)
+                    val sent = writePlainResponse(output, 403, "Forbidden", "Folder creation is disabled.", cfg, keepAlive)
                     return RequestOutcome(403, sent, "Mkdir disabled")
                 }
                 val dirName = queryParams["name"]?.trim().orEmpty()
                 val safeName = PathUtils.sanitizeSingleName(dirName)
                 if (safeName == null) {
-                    val sent = writePlainResponse(output, 400, "Bad Request", "Nama folder tidak valid.", cfg, keepAlive)
+                    val sent = writePlainResponse(output, 400, "Bad Request", "Invalid folder name.", cfg, keepAlive)
                     return RequestOutcome(400, sent)
                 }
                 val ok = fileSystem.createDirectory(relativePath, safeName)
                 return if (ok) {
-                    val sent = writePlainResponse(output, 201, "Created", "Folder '$safeName' dibuat.", cfg, keepAlive)
+                    val sent = writePlainResponse(output, 201, "Created", "Folder '$safeName' created.", cfg, keepAlive)
                     RequestOutcome(201, sent, "mkdir $safeName")
                 } else {
-                    val sent = writePlainResponse(output, 500, "Internal Server Error", "Gagal membuat folder.", cfg, keepAlive)
+                    val sent = writePlainResponse(output, 500, "Internal Server Error", "Failed to create folder.", cfg, keepAlive)
                     RequestOutcome(500, sent)
                 }
             }
@@ -487,7 +510,7 @@ class HttpServerEngine(
                 val safeName = PathUtils.sanitizeSingleName(name)
                     ?: return RequestOutcome(
                         400,
-                        writePlainResponse(output, 400, "Bad Request", "Nama berkas tidak valid.", cfg, keepAlive)
+                        writePlainResponse(output, 400, "Bad Request", "Invalid file name.", cfg, keepAlive)
                     )
                 val targetPath = if (relativePath.isEmpty()) safeName else "$relativePath/$safeName"
                 return handleDelete(targetPath, output, cfg, keepAlive)
@@ -495,17 +518,17 @@ class HttpServerEngine(
 
             "upload", "" -> {
                 if (!cfg.effectiveAllowUpload) {
-                    val sent = writePlainResponse(output, 403, "Forbidden", "Upload berkas dinonaktifkan.", cfg, keepAlive = false)
+                    val sent = writePlainResponse(output, 403, "Forbidden", "File upload is disabled.", cfg, keepAlive = false)
                     return RequestOutcome(403, sent, "Upload disabled", forceClose = true)
                 }
                 if (contentLength <= 0L) {
-                    val sent = writePlainResponse(output, 400, "Bad Request", "Body upload kosong atau tanpa Content-Length.", cfg, keepAlive = false)
+                    val sent = writePlainResponse(output, 400, "Bad Request", "Empty upload body or missing Content-Length.", cfg, keepAlive = false)
                     return RequestOutcome(400, sent, forceClose = true)
                 }
                 if (contentLength > cfg.maxUploadSizeBytes) {
                     val sent = writePlainResponse(
                         output, 413, "Payload Too Large",
-                        "Ukuran upload melebihi batas (${cfg.maxUploadSizeMb} MB).",
+                        "Upload size exceeds limit (${cfg.maxUploadSizeMb} MB).",
                         cfg, keepAlive = false
                     )
                     return RequestOutcome(413, sent, "Payload too large", forceClose = true)
@@ -513,7 +536,7 @@ class HttpServerEngine(
 
                 val dir = fileSystem.resolve(relativePath)
                 if (dir == null || !dir.isDirectory) {
-                    val sent = writePlainResponse(output, 404, "Not Found", "Folder tujuan tidak ditemukan.", cfg, keepAlive = false)
+                    val sent = writePlainResponse(output, 404, "Not Found", "Target folder not found.", cfg, keepAlive = false)
                     return RequestOutcome(404, sent, forceClose = true)
                 }
 
@@ -535,26 +558,25 @@ class HttpServerEngine(
                     )
                     bytesReceived.addAndGet(contentLength)
                     val summary = if (uploaded.isEmpty()) {
-                        "Tidak ada berkas yang diunggah."
+                        "No files uploaded."
                     } else {
-                        "Berhasil mengunggah ${uploaded.size} berkas: ${uploaded.joinToString { it.savedName }}"
+                        "Uploaded ${uploaded.size} file(s): ${uploaded.joinToString { it.savedName }}"
                     }
                     val status = if (uploaded.isEmpty()) 400 else 201
                     val statusText = if (uploaded.isEmpty()) "Bad Request" else "Created"
                     val sent = writePlainResponse(output, status, statusText, summary, cfg, keepAlive)
                     RequestOutcome(status, sent, "Uploaded ${uploaded.size} file(s)")
                 } else {
-                    // Raw binary upload with ?action=upload&name=...
                     val rawName = queryParams["name"]?.trim().orEmpty()
                     val safeName = PathUtils.sanitizeSingleName(rawName)
                     if (safeName == null) {
-                        val sent = writePlainResponse(output, 400, "Bad Request", "Gunakan multipart/form-data atau parameter ?name=...", cfg, keepAlive = false)
+                        val sent = writePlainResponse(output, 400, "Bad Request", "Use multipart/form-data or provide ?name=...", cfg, keepAlive = false)
                         return RequestOutcome(400, sent, forceClose = true)
                     }
                     val target = fileSystem.openOutputStreamForUpload(relativePath, safeName, cfg.overwriteOnUpload)
                         ?: return RequestOutcome(
                             500,
-                            writePlainResponse(output, 500, "Internal Server Error", "Gagal menyimpan berkas.", cfg, keepAlive = false),
+                            writePlainResponse(output, 500, "Internal Server Error", "Failed to save file.", cfg, keepAlive = false),
                             forceClose = true
                         )
                     val (savedName, fileOut) = target
@@ -576,17 +598,71 @@ class HttpServerEngine(
                         fileSystem.delete(failPath)
                         throw e
                     }
-                    val sent = writePlainResponse(output, 201, "Created", "Berhasil mengunggah $savedName", cfg, keepAlive)
+                    val sent = writePlainResponse(output, 201, "Created", "Uploaded $savedName", cfg, keepAlive)
                     RequestOutcome(201, sent, "Raw upload $savedName")
                 }
             }
 
             else -> {
                 drainRequestBody(input, contentLength)
-                val sent = writePlainResponse(output, 400, "Bad Request", "Aksi POST tidak dikenal.", cfg, keepAlive)
+                val sent = writePlainResponse(output, 400, "Bad Request", "Unknown POST action.", cfg, keepAlive)
                 return RequestOutcome(400, sent)
             }
         }
+    }
+
+    private fun handleZipDownload(
+        relativePath: String,
+        selectedNames: List<String>,
+        output: OutputStream,
+        cfg: ServerConfig,
+        strings: AppStrings,
+        keepAlive: Boolean
+    ): RequestOutcome {
+        if (!cfg.allowZipDownload) {
+            val sent = writeError(output, 403, "Forbidden", strings.errZipDisabled, cfg, strings, keepAlive)
+            return RequestOutcome(403, sent, "ZIP disabled")
+        }
+        val selection = ZipStreamHelper.resolveSelection(
+            fileSystem = fileSystem,
+            parentRelativePath = relativePath,
+            requestedNames = selectedNames,
+            showHiddenFiles = cfg.showHiddenFiles
+        )
+        if (selection.items.isEmpty()) {
+            val sent = writeError(output, 400, "Bad Request", strings.errZipNoSelection, cfg, strings, keepAlive)
+            return RequestOutcome(400, sent, "ZIP empty selection")
+        }
+        if (selection.totalUncompressedBytes > cfg.maxZipSizeBytes) {
+            val sent = writeError(
+                output, 413, "Payload Too Large",
+                "${strings.errZipTooLarge} (${cfg.maxZipSizeMb} MB)",
+                cfg, strings, keepAlive
+            )
+            return RequestOutcome(413, sent, "ZIP too large")
+        }
+
+        val archiveName = ZipStreamHelper.suggestArchiveName(relativePath, selection.items.map { it.name })
+        val extra = linkedMapOf(
+            "Content-Disposition" to "attachment; filename=\"$archiveName\"",
+            "Transfer-Encoding" to "chunked",
+            "Cache-Control" to "no-store"
+        )
+        writeResponseHeaders(
+            output = output,
+            statusCode = 200,
+            statusText = "OK",
+            contentLength = null,
+            contentType = "application/zip",
+            extraHeaders = extra,
+            cfg = cfg,
+            keepAlive = keepAlive
+        )
+        val chunked = ChunkedOutputStream(output)
+        ZipStreamHelper.writeZip(selection.items, chunked, cfg.showHiddenFiles)
+        chunked.finish()
+        bytesSent.addAndGet(chunked.totalPayloadBytes)
+        return RequestOutcome(200, chunked.totalPayloadBytes, "ZIP ${selection.items.size} item(s)")
     }
 
     private fun handleDelete(
@@ -596,19 +672,19 @@ class HttpServerEngine(
         keepAlive: Boolean
     ): RequestOutcome {
         if (!cfg.effectiveAllowDelete) {
-            val sent = writePlainResponse(output, 403, "Forbidden", "Hapus berkas dinonaktifkan.", cfg, keepAlive)
+            val sent = writePlainResponse(output, 403, "Forbidden", "File deletion is disabled.", cfg, keepAlive)
             return RequestOutcome(403, sent, "Delete disabled")
         }
         if (relativePath.isEmpty()) {
-            val sent = writePlainResponse(output, 403, "Forbidden", "Folder root tidak dapat dihapus.", cfg, keepAlive)
+            val sent = writePlainResponse(output, 403, "Forbidden", "Cannot delete root folder.", cfg, keepAlive)
             return RequestOutcome(403, sent)
         }
         val ok = fileSystem.delete(relativePath)
         return if (ok) {
-            val sent = writePlainResponse(output, 200, "OK", "Berhasil dihapus.", cfg, keepAlive)
+            val sent = writePlainResponse(output, 200, "OK", "Deleted successfully.", cfg, keepAlive)
             RequestOutcome(200, sent, "Deleted $relativePath")
         } else {
-            val sent = writePlainResponse(output, 404, "Not Found", "Berkas tidak ditemukan atau gagal dihapus.", cfg, keepAlive)
+            val sent = writePlainResponse(output, 404, "Not Found", "File not found or failed to delete.", cfg, keepAlive)
             RequestOutcome(404, sent)
         }
     }
@@ -618,6 +694,7 @@ class HttpServerEngine(
         requestHeaders: Map<String, String>,
         output: OutputStream,
         cfg: ServerConfig,
+        strings: AppStrings,
         isHead: Boolean,
         keepAlive: Boolean,
         note: String = ""
@@ -651,7 +728,6 @@ class HttpServerEngine(
             }
         }
 
-        // Check Range header
         val rangeHeader = if (cfg.rangeRequestsEnabled && fileLength > 0L) {
             requestHeaders["range"]
         } else null
@@ -678,7 +754,6 @@ class HttpServerEngine(
             return RequestOutcome(206, sent, "Range $start-$end")
         }
 
-        // GZIP small-to-medium compressible text files (<= 4 MB) when requested
         val acceptEncoding = requestHeaders["accept-encoding"]?.lowercase(Locale.US).orEmpty()
         val shouldGzip = cfg.gzipEnabled &&
             !isHead &&
@@ -690,7 +765,7 @@ class HttpServerEngine(
             val rawStream = file.openInputStream()
                 ?: return RequestOutcome(
                     500,
-                    writeError(output, 500, "Internal Server Error", "Tidak dapat membaca berkas.", cfg, keepAlive)
+                    writeError(output, 500, "Internal Server Error", strings.errInternal, cfg, strings, keepAlive)
                 )
             val compressed = ByteArrayOutputStream()
             rawStream.use { input ->
@@ -708,7 +783,6 @@ class HttpServerEngine(
             return RequestOutcome(200, gzBytes.size.toLong(), if (note.isNotEmpty()) "$note (gzip)" else "gzip")
         }
 
-        // Normal full file streaming
         writeResponseHeaders(output, 200, "OK", fileLength, mimeType, extra, cfg, keepAlive)
         if (isHead || fileLength == 0L) {
             output.flush()
@@ -721,7 +795,7 @@ class HttpServerEngine(
     }
 
     private fun streamFileRange(file: VirtualFile, start: Long, length: Long, output: OutputStream): Long {
-        val stream = file.openInputStream() ?: throw IOException("Gagal membuka stream berkas ${file.name}")
+        val stream = file.openInputStream() ?: throw IOException("Failed to open file stream for ${file.name}")
         stream.use { input ->
             if (start > 0L) {
                 skipFully(input, start)
@@ -816,10 +890,11 @@ class HttpServerEngine(
         statusText: String,
         message: String,
         cfg: ServerConfig,
+        strings: AppStrings,
         keepAlive: Boolean,
         extraHeaders: Map<String, String> = emptyMap()
     ): Long {
-        val html = BrowserHtmlRenderer.renderError(statusCode, statusText, message, cfg)
+        val html = BrowserHtmlRenderer.renderError(statusCode, statusText, message, cfg, strings)
         val bytes = html.toByteArray(StandardCharsets.UTF_8)
         val extra = LinkedHashMap<String, String>(extraHeaders)
         extra["Cache-Control"] = "no-store"
@@ -837,7 +912,7 @@ class HttpServerEngine(
         output: OutputStream,
         statusCode: Int,
         statusText: String,
-        contentLength: Long,
+        contentLength: Long?,
         contentType: String?,
         extraHeaders: Map<String, String>,
         cfg: ServerConfig,
@@ -852,7 +927,9 @@ class HttpServerEngine(
         if (contentType != null) {
             sb.append("Content-Type: ").append(contentType).append("\r\n")
         }
-        sb.append("Content-Length: ").append(contentLength).append("\r\n")
+        if (contentLength != null) {
+            sb.append("Content-Length: ").append(contentLength).append("\r\n")
+        }
         sb.append("Connection: ").append(if (keepAlive) "keep-alive" else "close").append("\r\n")
         if (keepAlive) {
             sb.append("Keep-Alive: timeout=").append(cfg.socketTimeoutSeconds).append(", max=100\r\n")
@@ -900,7 +977,6 @@ class HttpServerEngine(
         val startPart = firstRange.substring(0, dash).trim()
         val endPart = firstRange.substring(dash + 1).trim()
         return if (startPart.isEmpty()) {
-            // Suffix range: -500
             val suffix = endPart.toLongOrNull() ?: return null
             if (suffix <= 0L) return null
             val start = (fileLength - suffix).coerceAtLeast(0L)
@@ -922,6 +998,17 @@ class HttpServerEngine(
         val baos = ByteArrayOutputStream(raw.size / 2)
         GZIPOutputStream(baos).use { it.write(raw) }
         return baos.toByteArray()
+    }
+
+    private fun readFixedBody(input: InputStream, length: Int): ByteArray {
+        val buf = ByteArray(length)
+        var offset = 0
+        while (offset < length) {
+            val n = input.read(buf, offset, length - offset)
+            if (n < 0) break
+            offset += n
+        }
+        return if (offset == length) buf else buf.copyOf(offset)
     }
 
     private fun drainRequestBody(input: InputStream, contentLength: Long) {
@@ -965,24 +1052,23 @@ class HttpServerEngine(
 
     private fun decodeUrlPath(rawPath: String): String? {
         return try {
-            // Preserve '+' literally in URL path (unlike query strings)
             URLDecoder.decode(rawPath.replace("+", "%2B"), "UTF-8")
         } catch (_: Exception) {
             null
         }
     }
 
-    private fun parseQuery(rawQuery: String): Map<String, String> {
-        if (rawQuery.isEmpty()) return emptyMap()
-        val map = LinkedHashMap<String, String>()
-        for (pair in rawQuery.split('&')) {
+    private fun parseParamsMulti(raw: String): Map<String, List<String>> {
+        if (raw.isEmpty()) return emptyMap()
+        val map = LinkedHashMap<String, MutableList<String>>()
+        for (pair in raw.split('&')) {
             if (pair.isEmpty()) continue
             val eq = pair.indexOf('=')
             val key = if (eq >= 0) pair.substring(0, eq) else pair
             val value = if (eq >= 0) pair.substring(eq + 1) else ""
             val decodedKey = runCatching { URLDecoder.decode(key, "UTF-8") }.getOrDefault(key)
             val decodedVal = runCatching { URLDecoder.decode(value, "UTF-8") }.getOrDefault(value)
-            map[decodedKey] = decodedVal
+            map.getOrPut(decodedKey) { mutableListOf() }.add(decodedVal)
         }
         return map
     }
