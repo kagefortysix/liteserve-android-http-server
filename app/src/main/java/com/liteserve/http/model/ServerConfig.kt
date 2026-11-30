@@ -33,6 +33,13 @@ enum class BrowserTheme {
 }
 
 @Serializable
+enum class AppThemeMode {
+    AUTO,
+    LIGHT,
+    DARK
+}
+
+@Serializable
 enum class BrowserSortBy {
     NAME_ASC,
     NAME_DESC,
@@ -121,6 +128,7 @@ data class ServerConfig(
     val loggingEnabled: Boolean = true,
     val maxLogEntries: Int = 500,
     val appLanguage: AppLanguage = AppLanguage.SYSTEM,
+    val appTheme: AppThemeMode = AppThemeMode.AUTO,
     val autoCheckUpdates: Boolean = true
 ) {
     val effectiveAllowUpload: Boolean

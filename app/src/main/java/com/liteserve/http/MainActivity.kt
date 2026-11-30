@@ -3,25 +3,31 @@ package com.liteserve.http
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color as AndroidColor
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
+import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -30,6 +36,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,6 +51,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.liteserve.http.data.ServerRuntimeStore
 import com.liteserve.http.i18n.LocalStrings
 import com.liteserve.http.i18n.StringsRegistry
+import com.liteserve.http.model.AppThemeMode
 import com.liteserve.http.model.StorageMode
 import com.liteserve.http.service.HttpServerService
 import com.liteserve.http.ui.components.InAppUpdateDialog
@@ -126,8 +134,33 @@ class MainActivity : ComponentActivity() {
         }
 
         setContent {
-            LiteServeTheme {
+            val config by repo.config.collectAsStateWithLifecycle()
+            val systemDark = isSystemInDarkTheme()
+            val useDarkTheme = when (config.appTheme) {
+                AppThemeMode.AUTO -> systemDark
+                AppThemeMode.LIGHT -> false
+                AppThemeMode.DARK -> true
+            }
+
+            SideEffect {
+                val barStyle = if (useDarkTheme) {
+                    SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+                } else {
+                    SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
+                }
+                enableEdgeToEdge(
+                    statusBarStyle = barStyle,
+                    navigationBarStyle = barStyle
+                )
+            }
+
+            LiteServeTheme(darkTheme = useDarkTheme) {
                 MainRoot(
+                    useDarkTheme = useDarkTheme,
+                    onToggleQuickDarkMode = {
+                        val next = if (useDarkTheme) AppThemeMode.LIGHT else AppThemeMode.DARK
+                        repo.update { it.copy(appTheme = next) }
+                    },
                     needsRestart = needsRestartState.value,
                     onMarkNeedsRestart = { needsRestartState.value = it },
                     onPickSafFolder = { safTreeLauncher.launch(null) },
@@ -154,6 +187,8 @@ class MainActivity : ComponentActivity() {
     @OptIn(ExperimentalMaterial3Api::class)
     @Composable
     private fun MainRoot(
+        useDarkTheme: Boolean,
+        onToggleQuickDarkMode: () -> Unit,
         needsRestart: Boolean,
         onMarkNeedsRestart: (Boolean) -> Unit,
         onPickSafFolder: () -> Unit,
@@ -275,6 +310,14 @@ class MainActivity : ComponentActivity() {
                                 },
                                 fontWeight = FontWeight.SemiBold
                             )
+                        },
+                        actions = {
+                            IconButton(onClick = onToggleQuickDarkMode) {
+                                Icon(
+                                    imageVector = if (useDarkTheme) Icons.Default.LightMode else Icons.Default.DarkMode,
+                                    contentDescription = strings.setAppTheme
+                                )
+                            }
                         }
                     )
                 },

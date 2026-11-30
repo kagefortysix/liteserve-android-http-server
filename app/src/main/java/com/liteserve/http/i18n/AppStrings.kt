@@ -80,6 +80,8 @@ class AppStrings {
     // Settings items
     var setLanguage: String = "Language (App & Browser)"
     var setLanguageSub: String = "Follows your device language by default"
+    var setAppTheme: String = "App Theme (Dark Mode)"
+    var setAppThemeSub: String = "Choose Auto (System), Light, or Dark appearance"
     var setPort: String = "Server Port"
     var setPortSub: String = "Range 1024 – 65535 (default 8080)"
     var setPortHelper: String = "Android restricts ports below 1024 on non-rooted devices."

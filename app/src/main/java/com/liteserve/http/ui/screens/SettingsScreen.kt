@@ -55,6 +55,7 @@ import com.liteserve.http.BuildConfig
 import com.liteserve.http.i18n.LocalStrings
 import com.liteserve.http.i18n.StringsRegistry
 import com.liteserve.http.model.AppLanguage
+import com.liteserve.http.model.AppThemeMode
 import com.liteserve.http.model.BindMode
 import com.liteserve.http.model.BrowserSortBy
 import com.liteserve.http.model.BrowserTheme
@@ -74,6 +75,7 @@ import java.util.Locale
 private enum class ActiveDialog {
     NONE,
     APP_LANGUAGE,
+    APP_THEME,
     PORT,
     BIND_MODE,
     CUSTOM_BIND_IP,
@@ -198,6 +200,17 @@ fun SettingsScreen(
                     },
                     subtitle = s.setLanguageSub,
                     onClick = { dialog = ActiveDialog.APP_LANGUAGE }
+                )
+                SettingDivider()
+                ClickableSettingRow(
+                    title = s.setAppTheme,
+                    value = when (config.appTheme) {
+                        AppThemeMode.AUTO -> s.themeAuto
+                        AppThemeMode.LIGHT -> s.themeLight
+                        AppThemeMode.DARK -> s.themeDark
+                    },
+                    subtitle = s.setAppThemeSub,
+                    onClick = { dialog = ActiveDialog.APP_THEME }
                 )
             }
         }
@@ -744,6 +757,18 @@ fun SettingsScreen(
             selected = config.appLanguage,
             onDismiss = { dialog = ActiveDialog.NONE },
             onSelect = { lang -> onUpdateConfig(false) { it.copy(appLanguage = lang) } }
+        )
+
+        ActiveDialog.APP_THEME -> SingleChoiceDialog(
+            title = s.setAppTheme,
+            options = listOf(
+                AppThemeMode.AUTO to s.themeAuto,
+                AppThemeMode.LIGHT to s.themeLight,
+                AppThemeMode.DARK to s.themeDark
+            ),
+            selected = config.appTheme,
+            onDismiss = { dialog = ActiveDialog.NONE },
+            onSelect = { mode -> onUpdateConfig(false) { it.copy(appTheme = mode) } }
         )
 
         ActiveDialog.PORT -> TextInputDialog(

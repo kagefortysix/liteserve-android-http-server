@@ -43,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -204,17 +205,18 @@ fun LogsScreen(
 
 @Composable
 private fun LogRow(entry: AccessLogEntry) {
+    val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     val badgeBg = when (entry.statusCode) {
-        in 200..299 -> Color(0xFF10B981).copy(alpha = 0.16f)
-        in 300..399 -> Color(0xFF3B82F6).copy(alpha = 0.16f)
-        in 400..499 -> Color(0xFFF59E0B).copy(alpha = 0.2f)
-        else -> Color(0xFFEF4444).copy(alpha = 0.18f)
+        in 200..299 -> Color(0xFF10B981).copy(alpha = if (isDark) 0.22f else 0.16f)
+        in 300..399 -> Color(0xFF3B82F6).copy(alpha = if (isDark) 0.22f else 0.16f)
+        in 400..499 -> Color(0xFFF59E0B).copy(alpha = if (isDark) 0.24f else 0.20f)
+        else -> Color(0xFFEF4444).copy(alpha = if (isDark) 0.24f else 0.18f)
     }
     val badgeFg = when (entry.statusCode) {
-        in 200..299 -> Color(0xFF059669)
-        in 300..399 -> Color(0xFF2563EB)
-        in 400..499 -> Color(0xFFD97706)
-        else -> Color(0xFFDC2626)
+        in 200..299 -> if (isDark) Color(0xFF34D399) else Color(0xFF059669)
+        in 300..399 -> if (isDark) Color(0xFF60A5FA) else Color(0xFF2563EB)
+        in 400..499 -> if (isDark) Color(0xFFFBBF24) else Color(0xFFD97706)
+        else -> if (isDark) Color(0xFFF87171) else Color(0xFFDC2626)
     }
 
     Column(
