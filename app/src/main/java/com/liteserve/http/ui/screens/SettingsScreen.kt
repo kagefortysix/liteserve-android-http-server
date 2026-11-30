@@ -123,6 +123,15 @@ fun SettingsScreen(
     val context = LocalContext.current
     val s = LocalStrings.current
     var dialog by remember { mutableStateOf(ActiveDialog.NONE) }
+    var expandedSections by remember { mutableStateOf<Set<String>>(emptySet()) }
+
+    fun toggleSection(id: String) {
+        expandedSections = if (expandedSections.contains(id)) {
+            expandedSections - id
+        } else {
+            expandedSections + id
+        }
+    }
 
     val hasAllFilesPermission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
         Environment.isExternalStorageManager()
@@ -136,7 +145,7 @@ fun SettingsScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         if (isServerRunning && needsRestart) {
-            item {
+            item(key = "restart_banner") {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(14.dp),
@@ -173,11 +182,12 @@ fun SettingsScreen(
         }
 
         // 0. Language & General
-        item {
+        item(key = "sec_general") {
             SettingsSectionCard(
                 title = s.secGeneral,
                 icon = Icons.Default.Translate,
-                initiallyExpanded = true
+                expanded = expandedSections.contains("general"),
+                onToggle = { toggleSection("general") }
             ) {
                 ClickableSettingRow(
                     title = s.setLanguage,
@@ -193,11 +203,12 @@ fun SettingsScreen(
         }
 
         // 1. Network & Server
-        item {
+        item(key = "sec_network") {
             SettingsSectionCard(
                 title = s.secNetwork,
                 icon = Icons.Default.Router,
-                initiallyExpanded = true
+                expanded = expandedSections.contains("network"),
+                onToggle = { toggleSection("network") }
             ) {
                 ClickableSettingRow(
                     title = s.setPort,
@@ -268,11 +279,12 @@ fun SettingsScreen(
         }
 
         // 2. Root Folder & Routing
-        item {
+        item(key = "sec_storage") {
             SettingsSectionCard(
                 title = s.secStorage,
                 icon = Icons.Default.Folder,
-                initiallyExpanded = true
+                expanded = expandedSections.contains("storage"),
+                onToggle = { toggleSection("storage") }
             ) {
                 ClickableSettingRow(
                     title = s.setStorageMode,
@@ -348,11 +360,12 @@ fun SettingsScreen(
         }
 
         // 3. File Operations & ZIP
-        item {
+        item(key = "sec_write_ops") {
             SettingsSectionCard(
                 title = s.secWriteOps,
                 icon = Icons.Default.CloudUpload,
-                initiallyExpanded = false
+                expanded = expandedSections.contains("write_ops"),
+                onToggle = { toggleSection("write_ops") }
             ) {
                 SwitchSettingRow(
                     title = s.setAllowZip,
@@ -420,11 +433,12 @@ fun SettingsScreen(
         }
 
         // 4. Security & Access Control
-        item {
+        item(key = "sec_security") {
             SettingsSectionCard(
                 title = s.secSecurity,
                 icon = Icons.Default.Security,
-                initiallyExpanded = false
+                expanded = expandedSections.contains("security"),
+                onToggle = { toggleSection("security") }
             ) {
                 SwitchSettingRow(
                     title = s.setBasicAuth,
@@ -482,11 +496,12 @@ fun SettingsScreen(
         }
 
         // 5. HTTP, Performance & Headers
-        item {
+        item(key = "sec_http") {
             SettingsSectionCard(
                 title = s.secHttp,
                 icon = Icons.Default.Speed,
-                initiallyExpanded = false
+                expanded = expandedSections.contains("http"),
+                onToggle = { toggleSection("http") }
             ) {
                 SwitchSettingRow(
                     title = s.setGzip,
@@ -566,11 +581,12 @@ fun SettingsScreen(
         }
 
         // 6. Minimalist Browser UI
-        item {
+        item(key = "sec_browser_ui") {
             SettingsSectionCard(
                 title = s.secBrowserUi,
                 icon = Icons.Default.Language,
-                initiallyExpanded = false
+                expanded = expandedSections.contains("browser_ui"),
+                onToggle = { toggleSection("browser_ui") }
             ) {
                 ClickableSettingRow(
                     title = s.setBrowserTitle,
@@ -616,11 +632,12 @@ fun SettingsScreen(
         }
 
         // 7. Logs & Config Backup
-        item {
+        item(key = "sec_logs_backup") {
             SettingsSectionCard(
                 title = s.secLogsBackup,
                 icon = Icons.Default.Backup,
-                initiallyExpanded = false
+                expanded = expandedSections.contains("logs_backup"),
+                onToggle = { toggleSection("logs_backup") }
             ) {
                 SwitchSettingRow(
                     title = s.setEnableLogs,
@@ -661,11 +678,12 @@ fun SettingsScreen(
         }
 
         // 8. About & Developer
-        item {
+        item(key = "sec_about") {
             SettingsSectionCard(
                 title = s.secAbout,
                 icon = Icons.Default.Info,
-                initiallyExpanded = true
+                expanded = expandedSections.contains("about"),
+                onToggle = { toggleSection("about") }
             ) {
                 ClickableSettingRow(
                     title = s.aboutVersion,

@@ -48,6 +48,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -61,9 +62,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.liteserve.http.i18n.AppStrings
 import com.liteserve.http.i18n.LocalStrings
-import com.liteserve.http.model.BindMode
 import com.liteserve.http.model.BrowserTheme
 import com.liteserve.http.model.IpFilterMode
 import com.liteserve.http.model.ServerConfig
@@ -92,6 +91,7 @@ fun DashboardScreen(
     val s = LocalStrings.current
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var qrTargetUrl by remember { mutableStateOf<String?>(null) }
+    var urlRefreshTick by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(stats.isRunning) {
         while (stats.isRunning) {
@@ -100,7 +100,7 @@ fun DashboardScreen(
         }
     }
 
-    val accessUrls = remember(stats.isRunning, stats.boundAddress, stats.boundPort, config.bindMode, config.port) {
+    val accessUrls = remember(stats.isRunning, stats.boundAddress, stats.boundPort, config.bindMode, config.port, urlRefreshTick) {
         if (stats.isRunning) {
             NetworkUtils.buildAccessUrls(config, stats.boundAddress, stats.boundPort)
         } else {
@@ -294,12 +294,29 @@ fun DashboardScreen(
                     elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
-                        Text(
-                            text = s.accessUrlsTitle,
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Spacer(Modifier.height(4.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = s.accessUrlsTitle,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            IconButton(
+                                onClick = { urlRefreshTick++ },
+                                modifier = Modifier.size(32.dp)
+                            ) {
+                                Icon(
+                                    Icons.Default.Refresh,
+                                    contentDescription = s.refresh,
+                                    modifier = Modifier.size(18.dp),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(2.dp))
                         Text(
                             text = s.accessUrlsHint,
                             style = MaterialTheme.typography.bodySmall,
@@ -394,7 +411,8 @@ fun DashboardScreen(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
@@ -405,10 +423,6 @@ fun DashboardScreen(
                     Spacer(Modifier.height(10.dp))
 
                     SummaryLine(s.summaryRoot, rootLabel)
-                    SummaryLine(
-                        s.summaryNetwork,
-                        "${bindModeLabel(config.bindMode, s)} • Port ${config.port} • Max ${config.maxConnections}"
-                    )
                     SummaryLine(
                         s.summaryBrowser,
                         buildString {
@@ -556,13 +570,6 @@ private fun SummaryLine(label: String, value: String) {
             modifier = Modifier.weight(1f)
         )
     }
-}
-
-private fun bindModeLabel(mode: BindMode, s: AppStrings): String = when (mode) {
-    BindMode.ALL_INTERFACES -> "0.0.0.0"
-    BindMode.WIFI_ONLY -> s.bindWifi
-    BindMode.LOCALHOST -> "127.0.0.1"
-    BindMode.CUSTOM -> s.bindCustom
 }
 
 private fun copyToClipboard(context: Context, text: String, prefix: String) {

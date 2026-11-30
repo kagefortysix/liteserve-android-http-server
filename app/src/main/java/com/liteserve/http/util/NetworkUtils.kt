@@ -34,7 +34,7 @@ object NetworkUtils {
                             name.startsWith("ap") || name.startsWith("swlan") -> "Hotspot"
                             name.startsWith("eth") || name.startsWith("en") -> "Ethernet"
                             name.startsWith("tun") || name.startsWith("wg") -> "VPN"
-                            name.startsWith("rmnet") || name.startsWith("ccmni") -> "Seluler"
+                            name.startsWith("rmnet") || name.startsWith("ccmni") -> "Cellular"
                             else -> nif.displayName
                         }
                         result.add(NetworkEndpoint(label, ip, nif.name, isWifi))

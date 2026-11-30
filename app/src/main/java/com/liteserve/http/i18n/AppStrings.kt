@@ -85,7 +85,7 @@ class AppStrings {
     var setPortHelper: String = "Android restricts ports below 1024 on non-rooted devices."
     var setPortInvalid: String = "Port must be between 1024 and 65535"
     var setBindMode: String = "Bind Address (Interface)"
-    var bindAll: String = "All Interfaces (0.0.0.0)"
+    var bindAll: String = "All Networks (Wi-Fi & LAN)"
     var bindWifi: String = "Wi-Fi / LAN Only"
     var bindLocalhost: String = "Localhost Only (127.0.0.1)"
     var bindCustom: String = "Custom IP"
