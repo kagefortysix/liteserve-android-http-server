@@ -20,14 +20,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
-import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -156,11 +153,6 @@ class MainActivity : ComponentActivity() {
 
             LiteServeTheme(darkTheme = useDarkTheme) {
                 MainRoot(
-                    useDarkTheme = useDarkTheme,
-                    onToggleQuickDarkMode = {
-                        val next = if (useDarkTheme) AppThemeMode.LIGHT else AppThemeMode.DARK
-                        repo.update { it.copy(appTheme = next) }
-                    },
                     needsRestart = needsRestartState.value,
                     onMarkNeedsRestart = { needsRestartState.value = it },
                     onPickSafFolder = { safTreeLauncher.launch(null) },
@@ -187,8 +179,6 @@ class MainActivity : ComponentActivity() {
     @OptIn(ExperimentalMaterial3Api::class)
     @Composable
     private fun MainRoot(
-        useDarkTheme: Boolean,
-        onToggleQuickDarkMode: () -> Unit,
         needsRestart: Boolean,
         onMarkNeedsRestart: (Boolean) -> Unit,
         onPickSafFolder: () -> Unit,
@@ -310,14 +300,6 @@ class MainActivity : ComponentActivity() {
                                 },
                                 fontWeight = FontWeight.SemiBold
                             )
-                        },
-                        actions = {
-                            IconButton(onClick = onToggleQuickDarkMode) {
-                                Icon(
-                                    imageVector = if (useDarkTheme) Icons.Default.LightMode else Icons.Default.DarkMode,
-                                    contentDescription = strings.setAppTheme
-                                )
-                            }
                         }
                     )
                 },

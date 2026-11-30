@@ -30,7 +30,7 @@ Get the latest pre-built APK (`LiteServe-vX.Y.Z-release.apk` or `debug.apk`) fro
 - Read-only by default — `Upload` (with drag-and-drop and progress bar), `+ Folder`, and delete actions only appear when explicitly enabled in Settings.
 
 ### Multi-Language & Dark Mode
-- **App Theme (Dark Mode):** Choose **Auto (System)**, **Light**, or **Dark** in Settings, or toggle instantly from the top bar with full system bar adaptation.
+- **App Theme (Dark Mode):** Choose **Auto (System)**, **Light**, or **Dark** in **Settings → Language & General** with full system bar adaptation.
 - **9 Major Languages (Auto System Default):** Automatically matches your Android device's system language by default (with English fallback) and lets you switch languages live anytime in **Settings → Language & General** (applies to both the Android app and browser interface):
   - **English**, **Bahasa Indonesia**, **Español**, **Português**, **Deutsch**, **Français**, **中文 (简体)**, **日本語**, and **한국어**.
 
