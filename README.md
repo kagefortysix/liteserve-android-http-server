@@ -43,28 +43,6 @@ Get the latest pre-built APK (`LiteServe-vX.Y.Z-release.apk` or `debug.apk`) fro
 
 ---
 
-## Changelog
-
-### v1.3.0
-- Added **in-app update checker & downloader**: check GitHub Releases directly from **Settings → About & Developer** (or silently on launch via the **Auto-Check for Updates** toggle), view release notes, download the permanently-signed release APK with a live progress bar, and trigger Android's native installer directly via `FileProvider` without leaving the app.
-
-### v1.2.1
-- Switched release builds to a **persistent signing key** (stored in GitHub Actions Secrets) so all future updates from `v1.2.1` onward can be installed directly in-place without uninstalling or losing saved settings. *(One-time reinstall required when upgrading from `<= v1.2.0`.)*
-
-### v1.2.0
-- Added **About & Developer** section in Settings (localized in all 9 languages) with dynamic app version, developer link, GitHub repository link, and one-tap **Check for Updates**.
-- Added subtle developer attribution (`by kagefortysix`) to the toggleable minimalist browser footer.
-
-### v1.1.0
-- Added **multi-language support** for 9 major languages (English, Indonesian, Spanish, Portuguese, German, French, Simplified Chinese, Japanese, Korean) with **System Default** auto-detection and live language switching for both the app and browser UI.
-- Added **multi-select & streaming ZIP download** in the minimalist browser UI (with configurable toggle and max ZIP size limit in Settings).
-- Added **in-app multi-select & Zip** archive creation in the Files tab.
-
-### v1.0.0
-- Initial release of LiteServe Android HTTP Server with comprehensive in-app settings and a minimalist browser UI.
-
----
-
 ## Building from Source
 
 ### Requirements
@@ -80,7 +58,7 @@ Get the latest pre-built APK (`LiteServe-vX.Y.Z-release.apk` or `debug.apk`) fro
 ./gradlew :app:assembleDebug :app:assembleRelease
 ```
 
-APKs are automatically tested, built, and published to GitHub Releases via [GitHub Actions](https://github.com/kagefortysix/liteserve-android-http-server/actions/workflows/build-apk.yml) on every push to `main`.
+Tests and APK artifacts are built via [GitHub Actions](https://github.com/kagefortysix/liteserve-android-http-server/actions/workflows/build-apk.yml). GitHub Releases are published only when explicitly triggered (via version tags or manual workflow dispatch).
 
 ---
 
