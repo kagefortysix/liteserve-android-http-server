@@ -1,11 +1,19 @@
-# LiteServe — Android HTTP Server
+<p align="center">
+  <img src="fastlane/metadata/android/en-US/images/featureGraphic.png" width="520" alt="LiteServe — Android HTTP Server" />
+</p>
 
-[![Build Android APK](https://github.com/kagefortysix/liteserve-android-http-server/actions/workflows/build-apk.yml/badge.svg)](https://github.com/kagefortysix/liteserve-android-http-server/actions/workflows/build-apk.yml)
-[![Latest Release](https://img.shields.io/github/v/release/kagefortysix/liteserve-android-http-server)](https://github.com/kagefortysix/liteserve-android-http-server/releases/latest)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Android](https://img.shields.io/badge/Android-8.0%2B%20(API%2026%2B)-3DDC84?logo=android&logoColor=white)](https://github.com/kagefortysix/liteserve-android-http-server/releases/latest)
+<h1 align="center">LiteServe — Android HTTP Server</h1>
 
-**LiteServe** is an open-source Android HTTP server app built with Kotlin and Jetpack Compose (Material 3) that combines **comprehensive server configuration inside the app** with a **clean, minimalist, fast browser interface** when opened from any device.
+<p align="center">
+  <a href="https://github.com/kagefortysix/liteserve-android-http-server/actions/workflows/build-apk.yml"><img src="https://github.com/kagefortysix/liteserve-android-http-server/actions/workflows/build-apk.yml/badge.svg" alt="Build Android APK" /></a>
+  <a href="https://github.com/kagefortysix/liteserve-android-http-server/releases/latest"><img src="https://img.shields.io/github/v/release/kagefortysix/liteserve-android-http-server" alt="Latest Release" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT" /></a>
+  <a href="https://github.com/kagefortysix/liteserve-android-http-server/releases/latest"><img src="https://img.shields.io/badge/Android-8.0%2B%20(API%2026%2B)-3DDC84?logo=android&logoColor=white" alt="Android 8.0+" /></a>
+</p>
+
+<p align="center">
+  An open-source Android HTTP server built with Kotlin and Jetpack Compose (Material 3) combining <strong>comprehensive server configuration inside the app</strong> with a <strong>clean, minimalist, fast browser interface</strong>.
+</p>
 
 ---
 
@@ -17,6 +25,14 @@ Get the latest pre-built APK (`LiteServe-vX.Y.Z-release.apk` or `debug.apk`) fro
 - **[Browse All Releases](https://github.com/kagefortysix/liteserve-android-http-server/releases)**
 
 > **Note:** Allow *Install unknown apps* on your Android device if prompted during installation.
+
+---
+
+## Screenshots
+
+| Dashboard | Settings | Access Logs | Root Files |
+| :---: | :---: | :---: | :---: |
+| <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="185" alt="Dashboard" /> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" width="185" alt="Settings" /> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" width="185" alt="Access Logs" /> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" width="185" alt="Root Files" /> |
 
 ---
 
@@ -35,7 +51,7 @@ Get the latest pre-built APK (`LiteServe-vX.Y.Z-release.apk` or `debug.apk`) fro
   - **English**, **Bahasa Indonesia**, **Español**, **Português**, **Deutsch**, **Français**, **中文 (简体)**, **日本語**, and **한국어**.
 
 ### Comprehensive In-App Settings
-- **Network & Server:** Custom port (`1024–65535`), bind interface (`0.0.0.0`, Wi-Fi only, `127.0.0.1`, or custom IP), max concurrent connections, socket timeout, HTTP/1.1 Keep-Alive, WakeLock & Wi-Fi Lock, auto-start on boot, and auto-start on app launch.
+- **Network & Server:** Custom port (`1024–65535`), bind interface (`All Networks`, Wi-Fi only, `127.0.0.1`, or custom IP), max concurrent connections, socket timeout, HTTP/1.1 Keep-Alive, WakeLock & Wi-Fi Lock, auto-start on boot, and auto-start on app launch.
 - **Root Directory & Routing:** Ready-to-use default folder, Android Storage Access Framework (SAF) folder picker, direct filesystem path mode, configurable index files (`index.html`, `index.htm`), directory listing toggle, dotfiles (`.hidden`) toggle, and **SPA Fallback** mode (for React/Vue/Angular apps).
 - **File Operations & ZIP:** Toggle browser multi-select & ZIP download, configurable max ZIP size limit (MB), master read-only lock, toggleable browser file upload, folder creation, file deletion, configurable max upload size (MB), and overwrite vs. automatic duplicate renaming (`file (1).ext`).
 - **Security & Access Control:** HTTP Basic Authentication (username, password, realm), IP filtering (Allow All / Whitelist / Blacklist with single IP, wildcard `192.168.1.*`, and CIDR `192.168.1.0/24` rules), and security headers (`X-Content-Type-Options`, `Referrer-Policy`).
@@ -54,10 +70,6 @@ Get the latest pre-built APK (`LiteServe-vX.Y.Z-release.apk` or `debug.apk`) fro
 ### Product Flavors
 - **`github`** — Includes the in-app GitHub Releases updater (`REQUEST_INSTALL_PACKAGES` + `FileProvider`).
 - **`fdroid`** — 100% FOSS F-Droid build with the self-updater and `REQUEST_INSTALL_PACKAGES` permission removed, Google `DependencyInfoBlock` disabled, and unsigned release output.
-<img width="900" height="1600" alt="Screenshot_20261201-031057" src="https://github.com/user-attachments/assets/4b2f5e16-d812-42cc-8bbd-5523911da73a" />
-<img width="900" height="1600" alt="Screenshot_20261201-031049" src="https://github.com/user-attachments/assets/d8e7f257-5663-4042-a36f-36c4c1c67423" />
-<img width="900" height="1600" alt="Screenshot_20261201-031042" src="https://github.com/user-attachments/assets/d05f376d-fbb8-4d79-a44c-46bd85f69e8d" />
-<img width="900" height="1600" alt="Screenshot_20261201-031012" src="https://github.com/user-attachments/assets/cee64b2f-1a77-4e06-a923-bcdcfa27ca41" />
 
 ### Commands
 ```bash
