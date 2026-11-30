@@ -54,6 +54,10 @@ Get the latest pre-built APK (`LiteServe-vX.Y.Z-release.apk` or `debug.apk`) fro
 ### Product Flavors
 - **`github`** — Includes the in-app GitHub Releases updater (`REQUEST_INSTALL_PACKAGES` + `FileProvider`).
 - **`fdroid`** — 100% FOSS F-Droid build with the self-updater and `REQUEST_INSTALL_PACKAGES` permission removed, Google `DependencyInfoBlock` disabled, and unsigned release output.
+<img width="900" height="1600" alt="Screenshot_20261201-031057" src="https://github.com/user-attachments/assets/4b2f5e16-d812-42cc-8bbd-5523911da73a" />
+<img width="900" height="1600" alt="Screenshot_20261201-031049" src="https://github.com/user-attachments/assets/d8e7f257-5663-4042-a36f-36c4c1c67423" />
+<img width="900" height="1600" alt="Screenshot_20261201-031042" src="https://github.com/user-attachments/assets/d05f376d-fbb8-4d79-a44c-46bd85f69e8d" />
+<img width="900" height="1600" alt="Screenshot_20261201-031012" src="https://github.com/user-attachments/assets/cee64b2f-1a77-4e06-a923-bcdcfa27ca41" />
 
 ### Commands
 ```bash
