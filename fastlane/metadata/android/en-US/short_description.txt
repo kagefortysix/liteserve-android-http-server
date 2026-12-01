@@ -1,1 +1,0 @@
-Android HTTP server with full settings and a simple, minimalist browser UI.

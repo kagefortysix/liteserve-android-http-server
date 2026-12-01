@@ -18,7 +18,7 @@ android {
     namespace = "com.liteserve.http"
     compileSdk = 36
 
-    // Optional local-only override (never set on F-Droid buildserver or CI)
+    // Optional local-only override (never set on CI)
     localProps.getProperty("local.buildToolsVersion")?.takeIf { it.isNotBlank() }?.let {
         buildToolsVersion = it
     }
@@ -33,22 +33,9 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
-    // Required by F-Droid scanner: exclude Google's encrypted DependencyInfoBlock
     dependenciesInfo {
         includeInApk = false
         includeInBundle = false
-    }
-
-    flavorDimensions += "distribution"
-    productFlavors {
-        create("github") {
-            dimension = "distribution"
-            buildConfigField("boolean", "ENABLE_IN_APP_UPDATER", "true")
-        }
-        create("fdroid") {
-            dimension = "distribution"
-            buildConfigField("boolean", "ENABLE_IN_APP_UPDATER", "false")
-        }
     }
 
     val releaseKeystorePath = System.getenv("RELEASE_KEYSTORE_PATH")
@@ -74,7 +61,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            // Keep unsigned when no keystore is supplied (required for F-Droid builds)
+            // Keep unsigned when no keystore is supplied
             signingConfig = if (hasReleaseSigning) {
                 signingConfigs.getByName("release")
             } else {

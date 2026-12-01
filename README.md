@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="fastlane/metadata/android/en-US/images/featureGraphic.png" width="520" alt="LiteServe — Android HTTP Server" />
+  <img src="docs/images/banner.png" width="520" alt="LiteServe — Android HTTP Server" />
 </p>
 
 <h1 align="center">LiteServe — Android HTTP Server</h1>
@@ -32,7 +32,7 @@ Get the latest pre-built APK (`LiteServe-vX.Y.Z-release.apk` or `debug.apk`) fro
 
 | Dashboard | Settings | Access Logs | Root Files |
 | :---: | :---: | :---: | :---: |
-| <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="185" alt="Dashboard" /> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" width="185" alt="Settings" /> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" width="185" alt="Access Logs" /> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" width="185" alt="Root Files" /> |
+| <img src="docs/images/1.png" width="185" alt="Dashboard" /> | <img src="docs/images/2.png" width="185" alt="Settings" /> | <img src="docs/images/3.png" width="185" alt="Access Logs" /> | <img src="docs/images/4.png" width="185" alt="Root Files" /> |
 
 ---
 
@@ -57,7 +57,7 @@ Get the latest pre-built APK (`LiteServe-vX.Y.Z-release.apk` or `debug.apk`) fro
 - **Security & Access Control:** HTTP Basic Authentication (username, password, realm), IP filtering (Allow All / Whitelist / Blacklist with single IP, wildcard `192.168.1.*`, and CIDR `192.168.1.0/24` rules), and security headers (`X-Content-Type-Options`, `Referrer-Policy`).
 - **HTTP, Performance & Headers:** Automatic **GZIP** compression, **HTTP Range (`206 Partial Content`)** for media streaming and resumable downloads, **ETag (`304 Not Modified`)**, customizable `Cache-Control`, full **CORS** configuration, custom HTTP response headers, custom MIME type overrides, and configurable `Server` header.
 - **Browser Appearance:** Custom page title, theme (`Auto`, `Light`, `Dark`), default file sort order, search bar toggle, and footer toggle.
-- **Dashboard, QR, Logs, In-App File Manager & Updater:** Real-time traffic metrics (uptime, active connections, requests, bytes sent/received), scannable QR code, persistent foreground service with Stop action, live filterable HTTP access logs, built-in root file explorer with **multi-select & create ZIP archive**, JSON configuration export/import, and an in-app GitHub Releases updater (included in the `github` flavor; stripped in the `fdroid` flavor).
+- **Dashboard, QR, Logs, In-App File Manager & Updater:** Real-time traffic metrics (uptime, active connections, requests, bytes sent/received), scannable QR code, persistent foreground service with Stop action, live filterable HTTP access logs, built-in root file explorer with **multi-select & create ZIP archive**, JSON configuration export/import, and an in-app GitHub Releases updater.
 
 ---
 
@@ -67,20 +67,13 @@ Get the latest pre-built APK (`LiteServe-vX.Y.Z-release.apk` or `debug.apk`) fro
 - JDK 17+
 - Android SDK (API 36)
 
-### Product Flavors
-- **`github`** — Includes the in-app GitHub Releases updater (`REQUEST_INSTALL_PACKAGES` + `FileProvider`).
-- **`fdroid`** — 100% FOSS F-Droid build with the self-updater and `REQUEST_INSTALL_PACKAGES` permission removed, Google `DependencyInfoBlock` disabled, and unsigned release output.
-
 ### Commands
 ```bash
-# Run unit tests for both flavors
-./gradlew :app:testGithubDebugUnitTest :app:testFdroidDebugUnitTest
+# Run unit tests
+./gradlew :app:testDebugUnitTest
 
-# Build GitHub APKs
-./gradlew :app:assembleGithubDebug :app:assembleGithubRelease
-
-# Build F-Droid unsigned release APK
-./gradlew :app:assembleFdroidRelease
+# Build Debug & Release APKs
+./gradlew :app:assembleDebug :app:assembleRelease
 ```
 
 Tests and APK artifacts are built via [GitHub Actions](https://github.com/kagefortysix/liteserve-android-http-server/actions/workflows/build-apk.yml). GitHub Releases are published only when explicitly triggered (via version tags or manual workflow dispatch).

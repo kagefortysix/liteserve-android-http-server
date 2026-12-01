@@ -207,7 +207,6 @@ class MainActivity : ComponentActivity() {
         val cancelFlag = remember { AtomicBoolean(false) }
 
         fun checkUpdatesManually() {
-            if (!BuildConfig.ENABLE_IN_APP_UPDATER) return
             updateDialogState = UpdateDialogState.Checking
             scope.launch {
                 val result = withContext(Dispatchers.IO) {
@@ -274,9 +273,9 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        // Silent background update check on launch (github flavor only; disabled in F-Droid builds)
+        // Silent background update check on launch
         LaunchedEffect(Unit) {
-            if (BuildConfig.ENABLE_IN_APP_UPDATER && config.autoCheckUpdates) {
+            if (config.autoCheckUpdates) {
                 val res = withContext(Dispatchers.IO) {
                     AppUpdater.checkLatestRelease()
                 }
@@ -406,23 +405,21 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            if (BuildConfig.ENABLE_IN_APP_UPDATER) {
-                InAppUpdateDialog(
-                    state = updateDialogState,
-                    onDismiss = { updateDialogState = UpdateDialogState.Hidden },
-                    onStartDownload = { info -> startDownloadUpdate(info) },
-                    onCancelDownload = {
-                        cancelFlag.set(true)
-                        downloadJob?.cancel()
-                        updateDialogState = UpdateDialogState.Hidden
-                    },
-                    onInstallNow = { info, file -> tryInstallApk(info, file) },
-                    onOpenPermissionSettings = {
-                        runCatching { AppUpdater.openUnknownSourcesSettings(this@MainActivity) }
-                    },
-                    onRetryCheck = { checkUpdatesManually() }
-                )
-            }
+            InAppUpdateDialog(
+                state = updateDialogState,
+                onDismiss = { updateDialogState = UpdateDialogState.Hidden },
+                onStartDownload = { info -> startDownloadUpdate(info) },
+                onCancelDownload = {
+                    cancelFlag.set(true)
+                    downloadJob?.cancel()
+                    updateDialogState = UpdateDialogState.Hidden
+                },
+                onInstallNow = { info, file -> tryInstallApk(info, file) },
+                onOpenPermissionSettings = {
+                    runCatching { AppUpdater.openUnknownSourcesSettings(this@MainActivity) }
+                },
+                onRetryCheck = { checkUpdatesManually() }
+            )
         }
     }
 }
