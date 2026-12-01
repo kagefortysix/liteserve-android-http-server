@@ -57,6 +57,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -160,28 +162,29 @@ fun DashboardScreen(
 
         // 1. Server Status & Control Hero Card
         item {
+            val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+            val runningAccent = if (isDark) Color(0xFF34D399) else Color(0xFF10B981)
+            val heroContainerColor = if (stats.isRunning) {
+                lerp(MaterialTheme.colorScheme.surface, runningAccent, if (isDark) 0.11f else 0.07f)
+            } else {
+                MaterialTheme.colorScheme.surface
+            }
+            val heroBorderColor = if (stats.isRunning) {
+                runningAccent.copy(alpha = if (isDark) 0.40f else 0.45f)
+            } else {
+                MaterialTheme.colorScheme.outlineVariant
+            }
+
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
                 colors = CardDefaults.cardColors(
-                    containerColor = if (stats.isRunning) {
-                        MaterialTheme.colorScheme.primaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.surface
-                    },
-                    contentColor = if (stats.isRunning) {
-                        MaterialTheme.colorScheme.onPrimaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.onSurface
-                    }
+                    containerColor = heroContainerColor,
+                    contentColor = MaterialTheme.colorScheme.onSurface
                 ),
                 border = BorderStroke(
                     width = 1.dp,
-                    color = if (stats.isRunning) {
-                        MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)
-                    } else {
-                        MaterialTheme.colorScheme.outlineVariant
-                    }
+                    color = heroBorderColor
                 ),
                 elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
             ) {
@@ -194,7 +197,7 @@ fun DashboardScreen(
                             modifier = Modifier
                                 .size(12.dp)
                                 .clip(CircleShape)
-                                .background(if (stats.isRunning) Color(0xFF10B981) else Color(0xFF94A3B8))
+                                .background(if (stats.isRunning) runningAccent else Color(0xFF94A3B8))
                         )
                         Spacer(Modifier.width(10.dp))
                         Column {
@@ -210,11 +213,7 @@ fun DashboardScreen(
                                     "${s.readyOnPort} ${config.port}"
                                 },
                                 style = MaterialTheme.typography.bodySmall,
-                                color = if (stats.isRunning) {
-                                    MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.78f)
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                }
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
@@ -266,11 +265,12 @@ fun DashboardScreen(
                                 Spacer(Modifier.width(8.dp))
                                 Text(s.stopServer, fontWeight = FontWeight.SemiBold)
                             }
-                            FilledTonalButton(
+                            OutlinedButton(
                                 onClick = onRestartServer,
                                 modifier = Modifier.height(48.dp),
                                 shape = RoundedCornerShape(12.dp),
-                                colors = ButtonDefaults.filledTonalButtonColors(
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                colors = ButtonDefaults.outlinedButtonColors(
                                     containerColor = MaterialTheme.colorScheme.surface,
                                     contentColor = MaterialTheme.colorScheme.onSurface
                                 )
